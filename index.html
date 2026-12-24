@@ -1,0 +1,3299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小狐狸下班啦 · 回家小游戏</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 20%, #26254a 0%, #14152a 65%, #0c0d1c 100%);
+      color: #fff5e6;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+    .game-shell {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 12px;
+      background: rgba(255, 245, 230, 0.07);
+      border: 1px solid rgba(255, 224, 184, 0.16);
+      border-radius: 14px;
+      backdrop-filter: blur(8px);
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      color: #ffdfb5;
+    }
+    .title-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(242, 116, 53, 0.25);
+      border: 1px solid rgba(255, 165, 102, 0.4);
+      color: #ffd3a8;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 224, 184, 0.22);
+      background: rgba(255, 245, 230, 0.08);
+      color: #fff1dc;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+      font-family: inherit;
+    }
+    .icon-btn:hover {
+      background: rgba(255, 245, 230, 0.16);
+    }
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 32 / 15;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 215, 168, 0.24);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+      background: #1b2242;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      cursor: pointer;
+    }
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(255, 245, 230, 0.06);
+      border: 1px solid rgba(255, 224, 184, 0.14);
+      border-radius: 14px;
+      font-size: 12px;
+      color: rgba(255, 240, 218, 0.8);
+    }
+    .key-hints {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .key-hints span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #ffe8c7;
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 225, 190, 0.25);
+      border-radius: 6px;
+    }
+    .touch-pad {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 215, 168, 0.3);
+      background: rgba(255, 238, 214, 0.12);
+      color: #fff3e0;
+      font-size: 13px;
+      font-weight: 700;
+      min-width: 42px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      touch-action: none;
+      font-family: inherit;
+      transition: background 0.1s ease, transform 0.08s ease;
+    }
+    .ctrl-btn:active, .ctrl-btn.active {
+      background: rgba(242, 116, 53, 0.65);
+      border-color: #ffb882;
+      transform: scale(0.94);
+    }
+    .ctrl-btn.primary {
+      background: rgba(242, 116, 53, 0.35);
+      border-color: rgba(255, 178, 120, 0.55);
+    }
+    /* Overlay UI inside stage */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      padding: 16px;
+    }
+    .overlay.interactive {
+      pointer-events: auto;
+    }
+    .card {
+      background: rgba(20, 22, 42, 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 216, 170, 0.34);
+      border-radius: 20px;
+      padding: 20px 26px;
+      max-width: 430px;
+      width: 92%;
+      text-align: center;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+      color: #fff5e6;
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .card.compact-left {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      max-width: 345px;
+      width: 44%;
+      min-width: 265px;
+      text-align: left;
+      padding: 16px 18px;
+      animation: slideInLeft 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateY(-50%) translateX(-18px); }
+      to { opacity: 1; transform: translateY(-50%) translateX(0); }
+    }
+    .card h1 {
+      margin: 0 0 6px;
+      font-size: clamp(20px, 3vw, 27px);
+      color: #ffe2b8;
+      letter-spacing: 0.5px;
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: clamp(16px, 2.2vw, 20px);
+      color: #ffe2b8;
+    }
+    .card p {
+      margin: 0 0 14px;
+      font-size: clamp(12px, 1.5vw, 13.5px);
+      line-height: 1.6;
+      color: rgba(255, 240, 222, 0.88);
+    }
+    .cta-btn {
+      appearance: none;
+      border: none;
+      background: linear-gradient(135deg, #ff8b47 0%, #e85d35 100%);
+      color: #fff;
+      font-size: clamp(13px, 1.7vw, 15px);
+      font-weight: 700;
+      padding: 10px 24px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(232, 93, 53, 0.45);
+      transition: transform 0.14s ease, filter 0.14s ease;
+      font-family: inherit;
+    }
+    .cta-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .cta-btn:active {
+      transform: scale(0.96);
+    }
+    .ghost-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 220, 178, 0.35);
+      background: rgba(255, 245, 230, 0.1);
+      color: #ffe8ca;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.14s ease;
+    }
+    .ghost-btn:hover {
+      background: rgba(255, 245, 230, 0.2);
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+    .stat-box {
+      background: rgba(255, 245, 230, 0.08);
+      border: 1px solid rgba(255, 224, 184, 0.15);
+      border-radius: 10px;
+      padding: 6px 9px;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: rgba(255, 232, 200, 0.7);
+    }
+    .stat-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffdf9e;
+      margin-top: 1px;
+    }
+    .treasure-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 6px 0 10px;
+    }
+    .pill {
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 220, 178, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 240, 220, 0.45);
+    }
+    .pill.got {
+      background: rgba(255, 193, 102, 0.22);
+      border-color: rgba(255, 206, 128, 0.65);
+      color: #fff3d6;
+    }
+    .stars-row {
+      font-size: 20px;
+      letter-spacing: 3px;
+      margin-bottom: 4px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .room-mini-bar {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      pointer-events: auto;
+    }
+    .room-tip {
+      font-size: 11.5px;
+      color: rgba(255, 240, 215, 0.9);
+      background: rgba(20, 22, 42, 0.68);
+      border: 1px solid rgba(255, 220, 178, 0.26);
+      padding: 5px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+    .hidden {
+      display: none !important;
+    }
+    @media (max-width: 640px) {
+      body { padding: 8px; }
+      .key-hints { display: none; }
+      .controls-bar { justify-content: center; }
+      .card.compact-left {
+        position: static;
+        transform: none;
+        width: 96%;
+        max-width: 360px;
+        animation: popIn 0.3s ease;
+      }
+      .card { padding: 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <div class="topbar">
+      <div class="title-group">
+        <span>🦊 小狐狸下班啦</span>
+        <span class="title-badge">18:00 准点回家</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnAudio" class="icon-btn" type="button" title="开关音乐与音效">🔊 音乐: 开</button>
+        <button id="btnRestart" class="icon-btn" type="button" title="重新开始">↺ 重玩</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas" width="960" height="450" tabindex="0" aria-label="小狐狸下班回家小游戏"></canvas>
+
+      <!-- Title Overlay -->
+      <div id="titleOverlay" class="overlay interactive">
+        <div class="card">
+          <div style="font-size: 12px; color: #ffbe85; letter-spacing: 1px; margin-bottom: 4px;">星云科技大厦 · 18:00</div>
+          <h1>🦊 小狐狸下班啦！</h1>
+          <p>
+            终于到点下班啦！穿过晚霞街道、霓虹天桥与 24H 便利店，<br />
+            躲开加班消息，顺手买点热乎宵夜，回到温暖的 <b>302 出租屋</b>吧~
+          </p>
+          <button id="btnStart" class="cta-btn" type="button">💳 打卡下班！</button>
+          <div style="margin-top: 10px; font-size: 11.5px; color: rgba(255,232,200,0.68);">
+            按 Space / Enter 也可直接打卡 · 途中收集 5 件回家小物解锁完整小屋
+          </div>
+        </div>
+      </div>
+
+      <!-- Ending Summary Overlay -->
+      <div id="endOverlay" class="overlay interactive hidden">
+        <div class="card compact-left" id="endCard">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:11.5px;color:#ffbe85;">🏠 302 室 · 今日下班日记</span>
+            <span class="stars-row" id="endStars">★★★</span>
+          </div>
+          <h2 id="endTitle">顺利回到温暖小家啦！</h2>
+          <p id="endQuote" style="margin-bottom:8px;">晚风、路灯和热腾腾的关东煮都属于准点下班的小狐狸~</p>
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="stat-label">回家用时</div>
+              <div class="stat-val" id="statTime">00:48</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">下班好心情</div>
+              <div class="stat-val" id="statScore">1680</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">躲过加班消息</div>
+              <div class="stat-val" id="statDodged">3 条</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">收集回家小物</div>
+              <div class="stat-val" id="statTreasures">5 / 5</div>
+            </div>
+          </div>
+          <div class="treasure-pills" id="endPills"></div>
+          <div class="btn-row">
+            <button id="btnPlayAgain" class="cta-btn" type="button" style="padding:8px 16px;font-size:13px;">🦊 再下一次班</button>
+            <button id="btnChill" class="ghost-btn" type="button">🛋️ 留在房间发呆</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chill Mode Corner Controls -->
+      <div id="chillBar" class="room-mini-bar hidden">
+        <span class="room-tip">✨ 点击台灯 / 窗外星空 / 小狐狸 / 小橘猫可以互动哦</span>
+        <button id="btnShowDiary" class="ghost-btn" type="button" style="padding:5px 11px;font-size:11.5px;">📖 日记</button>
+        <button id="btnChillRestart" class="ghost-btn" type="button" style="padding:5px 11px;font-size:11.5px;">↺ 重玩</button>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="key-hints">
+        <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> 走动</span>
+        <span><kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> 跳跃（二段跳 &amp; 长按尾巴滑翔）</span>
+        <span><kbd>Shift</kbd> / <kbd>K</kbd> 小冲刺</span>
+      </div>
+      <div class="touch-pad" aria-label="触屏与鼠标控制按钮">
+        <button class="ctrl-btn" id="padLeft" type="button">◀</button>
+        <button class="ctrl-btn" id="padRight" type="button">▶</button>
+        <button class="ctrl-btn primary" id="padJump" type="button">跳 ⬆</button>
+        <button class="ctrl-btn" id="padDash" type="button">冲 ⚡</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // CONSTANTS & UTILITIES
+  // =========================================================================
+  const W = 960;
+  const H = 450;
+  const GROUND_Y = 382;
+  const WORLD_W = 6560;
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Crisp HiDPI setup
+  function setupCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  setupCanvas();
+  window.addEventListener('resize', setupCanvas);
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function lerpColor(hexA, hexB, t) {
+    const a = hexToRgb(hexA);
+    const b = hexToRgb(hexB);
+    const r = Math.round(lerp(a[0], b[0], t));
+    const g = Math.round(lerp(a[1], b[1], t));
+    const bl = Math.round(lerp(a[2], b[2], t));
+    return `rgb(${r},${g},${bl})`;
+  }
+  function roundRectPath(c, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.arcTo(x + w, y, x + w, y + h, rad);
+    c.arcTo(x + w, y + h, x, y + h, rad);
+    c.arcTo(x, y + h, x, y, rad);
+    c.arcTo(x, y, x + w, y, rad);
+    c.closePath();
+  }
+  function fillRoundRect(c, x, y, w, h, r, fill, stroke, lw = 1) {
+    roundRectPath(c, x, y, w, h, r);
+    if (fill) { c.fillStyle = fill; c.fill(); }
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+  }
+
+  // Deterministic pseudo-random for scenery
+  function seededRand(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  // =========================================================================
+  // COZY PROCEDURAL WEB AUDIO ENGINE
+  // =========================================================================
+  class CozyAudio {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.bgmTimer = 0;
+      this.bgmStep = 0;
+      this.mode = 'commute'; // 'commute' | 'room'
+      this.starStreak = 0;
+      this.starStreakTimer = 0;
+    }
+    unlock() {
+      if (!this.enabled) return;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+    toggle() {
+      this.enabled = !this.enabled;
+      if (this.enabled) this.unlock();
+      return this.enabled;
+    }
+    tone(freq, dur, type = 'sine', vol = 0.08, slideTo = null, delay = 0) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+    playClockOut() {
+      this.tone(659.25, 0.16, 'triangle', 0.11, null, 0);
+      this.tone(880.00, 0.22, 'triangle', 0.12, null, 0.11);
+      this.tone(1174.66, 0.36, 'sine', 0.10, null, 0.22);
+    }
+    playJump(isDouble) {
+      if (!isDouble) {
+        this.tone(330, 0.14, 'sine', 0.09, 540);
+      } else {
+        this.tone(490, 0.16, 'triangle', 0.08, 760);
+        this.tone(660, 0.12, 'sine', 0.05, 880, 0.04);
+      }
+    }
+    playBounce() {
+      this.tone(240, 0.22, 'sine', 0.11, 680);
+      this.tone(420, 0.18, 'triangle', 0.07, 820, 0.04);
+    }
+    playDash() {
+      this.tone(520, 0.14, 'triangle', 0.07, 240);
+      this.tone(780, 0.10, 'sine', 0.05, 420, 0.02);
+    }
+    playStar() {
+      const pent = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+      const f = pent[this.starStreak % pent.length];
+      this.starStreak = Math.min(this.starStreak + 1, 12);
+      this.starStreakTimer = 1.6;
+      this.tone(f, 0.18, 'sine', 0.085);
+      this.tone(f * 1.5, 0.16, 'triangle', 0.04, null, 0.04);
+    }
+    playTreasure() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        this.tone(f, 0.28, 'triangle', 0.09, null, i * 0.07);
+      });
+    }
+    playStoreChime() {
+      // Classic cozy convenience store 3-note chime
+      this.tone(739.99, 0.24, 'sine', 0.09, null, 0);
+      this.tone(587.33, 0.24, 'sine', 0.09, null, 0.22);
+      this.tone(440.00, 0.26, 'sine', 0.08, null, 0.44);
+      this.tone(587.33, 0.36, 'sine', 0.09, null, 0.66);
+    }
+    playCheckpoint() {
+      this.tone(587.33, 0.22, 'sine', 0.08, null, 0);
+      this.tone(880.00, 0.32, 'triangle', 0.08, null, 0.12);
+    }
+    playDodge() {
+      this.tone(620, 0.11, 'triangle', 0.07, 920);
+    }
+    playHurt() {
+      this.tone(260, 0.18, 'sawtooth', 0.055, 140);
+      this.tone(200, 0.20, 'triangle', 0.07, 120, 0.05);
+    }
+    playMeow() {
+      this.tone(680, 0.14, 'sine', 0.08, 860, 0);
+      this.tone(860, 0.22, 'sine', 0.075, 560, 0.12);
+    }
+    playWoof() {
+      this.tone(360, 0.10, 'triangle', 0.08, 490, 0);
+      this.tone(440, 0.12, 'triangle', 0.07, 290, 0.09);
+    }
+    playLampClick() {
+      this.tone(920, 0.04, 'triangle', 0.07, 420);
+    }
+    playArriveHome() {
+      const notes = [392.0, 493.88, 587.33, 739.99, 783.99];
+      notes.forEach((f, i) => this.tone(f, 0.55, 'sine', 0.085, null, i * 0.1));
+    }
+    updateBgm(dt, playing) {
+      if (this.starStreakTimer > 0) {
+        this.starStreakTimer -= dt;
+        if (this.starStreakTimer <= 0) this.starStreak = 0;
+      }
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running' || !playing) return;
+      const stepDur = this.mode === 'room' ? 0.52 : 0.36;
+      this.bgmTimer -= dt;
+      if (this.bgmTimer <= 0) {
+        this.bgmTimer = stepDur;
+        // Cozy lo-fi Fmaj7 -> Em7 -> Dm7 -> Cmaj7 progression
+        const chords = [
+          [174.61, 220.00, 261.63, 329.63], // Fmaj7
+          [164.81, 196.00, 246.94, 293.66], // Em7
+          [146.83, 174.61, 220.00, 261.63], // Dm7
+          [130.81, 196.00, 246.94, 329.63], // Cmaj7
+        ];
+        const melodyCommute = [
+          523.25, 0, 659.25, 587.33,  493.88, 0, 587.33, 440.00,
+          440.00, 523.25, 587.33, 0,  659.25, 587.33, 523.25, 0
+        ];
+        const melodyRoom = [
+          523.25, 0, 0, 659.25,  493.88, 0, 587.33, 0,
+          440.00, 0, 523.25, 0,  392.00, 0, 523.25, 0
+        ];
+        const idx = this.bgmStep % 16;
+        if (idx % 4 === 0) {
+          const ch = chords[(idx / 4) % 4];
+          ch.forEach((f, i) => {
+            this.tone(f, stepDur * 3.6, 'sine', this.mode === 'room' ? 0.022 : 0.026, null, i * 0.02);
+          });
+        }
+        const mel = (this.mode === 'room' ? melodyRoom : melodyCommute)[idx];
+        if (mel > 0) {
+          this.tone(mel, stepDur * 1.4, 'triangle', this.mode === 'room' ? 0.025 : 0.032);
+        }
+        this.bgmStep++;
+      }
+    }
+  }
+
+  const audio = new CozyAudio();
+
+  // =========================================================================
+  // STATIC SCENERY DATA (PRE-GENERATED FOR SILKY 60FPS)
+  // =========================================================================
+  const rand = seededRand(20261224);
+
+  const STARS = Array.from({ length: 85 }, () => ({
+    x: rand() * W,
+    y: 16 + rand() * 195,
+    r: 0.7 + rand() * 1.6,
+    phase: rand() * Math.PI * 2,
+    speed: 1.5 + rand() * 2.5
+  }));
+
+  const CLOUDS = Array.from({ length: 12 }, (_, i) => ({
+    x: i * 165 + rand() * 80,
+    y: 38 + rand() * 95,
+    w: 75 + rand() * 90,
+    h: 20 + rand() * 14,
+    speed: 5 + rand() * 9
+  }));
+
+  // Far skyline (parallax 0.16)
+  const FAR_BUILDINGS = [];
+  {
+    let bx = -40;
+    while (bx < 1800) {
+      const ratio = bx / 1800;
+      const bw = 46 + rand() * 58;
+      // Taller skyscrapers near CBD (left), cozy lower apartments near Home (right)
+      const maxH = lerp(240, 115, ratio);
+      const bh = 68 + rand() * maxH;
+      const wins = [];
+      const cols = Math.floor((bw - 12) / 11);
+      const rows = Math.floor((bh - 18) / 15);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (rand() < 0.36) {
+            wins.push({ c, r, warm: rand() < 0.78 });
+          }
+        }
+      }
+      FAR_BUILDINGS.push({ x: bx, w: bw, h: bh, spire: ratio < 0.45 && rand() < 0.35, wins });
+      bx += bw + 4 + rand() * 12;
+    }
+  }
+
+  // Mid-ground buildings & trees (parallax 0.42)
+  const MID_PROPS = [];
+  {
+    let mx = -20;
+    while (mx < 3200) {
+      const ratio = mx / 3200;
+      if (rand() < 0.32 && ratio > 0.25) {
+        // City tree
+        MID_PROPS.push({ kind: 'tree', x: mx, h: 65 + rand() * 38, r: 24 + rand() * 15, autumn: rand() < 0.5 });
+        mx += 70 + rand() * 50;
+      } else {
+        const bw = 72 + rand() * 75;
+        const bh = ratio < 0.4 ? 130 + rand() * 135 : 85 + rand() * 90;
+        const wins = [];
+        const cols = Math.floor((bw - 18) / 16);
+        const rows = Math.floor((bh - 24) / 20);
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (rand() < 0.42) wins.push({ c, r, warm: rand() < 0.85 });
+          }
+        }
+        MID_PROPS.push({ kind: 'bldg', x: mx, w: bw, h: bh, wins, roof: ratio > 0.55 });
+        mx += bw + 14 + rand() * 24;
+      }
+    }
+  }
+
+  // Streetlamps along the commute
+  const STREETLAMPS = [];
+  for (let lx = 520; lx <= 5360; lx += 340) {
+    STREETLAMPS.push({ x: lx });
+  }
+
+  // =========================================================================
+  // LEVEL DEFINITION
+  // =========================================================================
+  const TREASURE_META = [
+    { id: 'daisy',  icon: '💐', name: '小雏菊',   x: 1730, y: 184, desc: '街角花店顺手买的小雏菊' },
+    { id: 'milk',   icon: '🍓', name: '草莓牛奶', x: 2700, y: 170, desc: '天桥晚风配冰镇草莓牛奶' },
+    { id: 'oden',   icon: '🍢', name: '关东煮',   x: 3405, y: 188, desc: '24H便利店热腾腾关东煮' },
+    { id: 'potato', icon: '🍠', name: '烤红薯',   x: 3965, y: 215, desc: '香喷喷的街边热烤红薯' },
+    { id: 'cat',    icon: '🐱', name: '小橘猫',   x: 4135, y: 312, desc: '跟着回家蹭饭的胖橘猫' },
+  ];
+
+  // One-way & bouncy platforms (all carefully stepped <= 72px vertical gap!)
+  const PLATFORMS = [
+    // Zone 1: Bus stop roof & Fox Café
+    { x: 825,  y: 306, w: 185, h: 14, kind: 'canopy',  color: '#4f6d9a', accent: '#ffd384' },
+    { x: 1485, y: 316, w: 150, h: 16, kind: 'bouncy',  color: '#d9534f', accent: '#fff4e0', bounce: 0 }, // Fox Café bouncy awning
+    { x: 1665, y: 226, w: 135, h: 14, kind: 'balcony', color: '#8f6b56', accent: '#ffd384' }, // Daisy balcony
+    { x: 1985, y: 336, w: 72,  h: 46, kind: 'planter', color: '#9c684b', accent: '#5ca367' },
+
+    // Zone 2: Pedestrian Overpass
+    { x: 2320, y: 326, w: 94,  h: 12, kind: 'stair',   color: '#6b7fa3', accent: '#a8bddb' },
+    { x: 2430, y: 270, w: 94,  h: 12, kind: 'stair',   color: '#6b7fa3', accent: '#a8bddb' },
+    { x: 2540, y: 214, w: 325, h: 16, kind: 'bridge',  color: '#5b6d8f', accent: '#ffd185' },
+    { x: 2882, y: 272, w: 94,  h: 12, kind: 'stair',   color: '#6b7fa3', accent: '#a8bddb' },
+    { x: 2992, y: 328, w: 94,  h: 12, kind: 'stair',   color: '#6b7fa3', accent: '#a8bddb' },
+
+    // Zone 2: 24H Convenience store bouncy awning + roof
+    { x: 3185, y: 308, w: 105, h: 16, kind: 'bouncy',  color: '#2e9e84', accent: '#fff6e5', bounce: 0 },
+    { x: 3305, y: 230, w: 205, h: 16, kind: 'roof',    color: '#3c5e69', accent: '#ffb76b' },
+
+    // Zone 2: Sweet potato cart + alley brick wall for Orange Cat
+    { x: 3795, y: 334, w: 68,  h: 48, kind: 'crate',   color: '#a87447', accent: '#d49d6a' },
+    { x: 3895, y: 258, w: 142, h: 14, kind: 'canopy',  color: '#b84237', accent: '#ffda8e' },
+    { x: 4085, y: 334, w: 105, h: 48, kind: 'wall',    color: '#8f5a4a', accent: '#b87b67' },
+
+    // Zone 3: Cozy apartment exterior stairs & balconies to Room 302!
+    { x: 5555, y: 324, w: 118, h: 14, kind: 'stair',   color: '#7d6d7a', accent: '#e3c7b2' },
+    { x: 5698, y: 266, w: 126, h: 14, kind: 'bouncy',  color: '#d46a4c', accent: '#fff1d9', bounce: 0 }, // 1F awning!
+    { x: 5848, y: 206, w: 142, h: 14, kind: 'balcony', color: '#78697c', accent: '#f0cfa8' }, // 2F balcony
+    { x: 6012, y: 156, w: 104, h: 14, kind: 'stair',   color: '#7d6d7a', accent: '#e3c7b2' },
+    { x: 6128, y: 138, w: 245, h: 18, kind: 'porch',   color: '#5c546e', accent: '#ffcf87' }, // 3F Room 302 Porch!
+  ];
+
+  const CHECKPOINTS = [
+    { x: 1875, label: '路程 30% · 晚霞好温柔~', reached: false },
+    { x: 3645, label: '路程 60% · 烟火气最治愈啦', reached: false },
+    { x: 5385, label: '快到家啦！上楼去 302 室吧', reached: false },
+  ];
+
+  const SIGNPOSTS = [
+    { x: 350,  text: '← → / A D 散步下班' },
+    { x: 630,  text: 'Space / ↑ 跳跃 (可二段跳)' },
+    { x: 1060, text: 'Shift 冲刺躲加班!' },
+    { x: 2290, text: '走天桥看晚霞 →' },
+    { x: 5460, text: '6号楼 · 302室 ↗' },
+  ];
+
+  function createCollectibleStars() {
+    const pts = [
+      // Zone 1 puddle arc
+      [645, 338], [678, 314], [712, 338],
+      // Bus stop roof
+      [865, 272], [918, 265], [970, 272],
+      // Over paper plane
+      [1160, 290], [1205, 276], [1250, 290],
+      // Above café bouncy awning arc to daisy
+      [1560, 240], [1615, 200],
+      // Near checkpoint 1 & planters
+      [2020, 296], [2080, 286], [2145, 310],
+      // Up the overpass
+      [2365, 290], [2475, 234], [2595, 178], [2805, 178], [2928, 236], [3038, 292],
+      // Underpass optional stars
+      [2635, 342], [2760, 342],
+      // Convenience store roof trail
+      [3235, 244], [3340, 194], [3468, 194],
+      // Sweet potato stall trail
+      [3828, 294], [3915, 224], [4018, 224],
+      // Alley stars
+      [4330, 326], [4375, 312], [4420, 326],
+      [4670, 340], [4720, 340],
+      // Over AC drip & Shiba Inu
+      [4850, 315], [5015, 305], [5065, 292], [5115, 305],
+      // Apartment stairs climb
+      [5615, 288], [5760, 212], [5895, 170], [5955, 170], [6062, 120],
+    ];
+    return pts.map(([x, y], i) => ({ x, y, taken: false, phase: i * 0.45 }));
+  }
+
+  function createObstacles() {
+    return [
+      // Puddles
+      { kind: 'puddle', x: 642,  y: GROUND_Y, w: 74, h: 12 },
+      { kind: 'puddle', x: 1385, y: GROUND_Y, w: 68, h: 12 },
+      { kind: 'puddle', x: 2665, y: GROUND_Y, w: 72, h: 12 },
+      { kind: 'puddle', x: 4345, y: GROUND_Y, w: 68, h: 12 },
+
+      // Traffic cones
+      { kind: 'cone',   x: 1300, y: GROUND_Y - 30, w: 26, h: 30 },
+      { kind: 'cone',   x: 2140, y: GROUND_Y - 30, w: 26, h: 30 },
+
+      // Flying Work Paper Planes (patrol right-to-left)
+      { kind: 'plane',  x: 1290, baseX: 1290, minX: 1135, maxX: 1365, y: 332, baseY: 332, speed: 95, label: '紧急改一版!', dodged: false, phase: 0.4 },
+      { kind: 'plane',  x: 2210, baseX: 2210, minX: 1930, maxX: 2250, y: 320, baseY: 320, speed: 105, label: '加会儿班?',   dodged: false, phase: 1.5 },
+      { kind: 'plane',  x: 5290, baseX: 5290, minX: 5110, maxX: 5340, y: 325, baseY: 325, speed: 110, label: '明天早会!',   dodged: false, phase: 2.3 },
+
+      // Boss WeChat Red-Dot Bubbles (bobbing gently)
+      { kind: 'bubble', x: 2635, y: 184, baseY: 182, amp: 14, speed: 2.4, label: '在吗?', dodged: false, phase: 0.2 },
+      { kind: 'bubble', x: 3585, y: 328, baseY: 326, amp: 16, speed: 2.6, label: '发你个文档', dodged: false, phase: 1.8 },
+
+      // Rolling soda can in twilight alley
+      { kind: 'can',    x: 4300, minX: 4210, maxX: 4325, y: GROUND_Y - 18, vx: -68, rot: 0 },
+
+      // Dripping AC unit in neighborhood
+      { kind: 'ac',     x: 4845, y: 245, dropY: 270, dropVy: 0, dropTimer: 1.1, dropping: false },
+
+      // Playful Shiba Inu (harmlessly joyful if jumped over!)
+      { kind: 'shiba',  x: 5065, y: GROUND_Y, hopPhase: 0, cheered: false },
+    ];
+  }
+
+  // =========================================================================
+  // GAME STATE
+  // =========================================================================
+  const keys = { left: false, right: false, jumpHeld: false, jumpQueued: 0, dashQueued: 0 };
+
+  let state = null;
+
+  function resetGame(autoStart = false) {
+    audio.mode = 'commute';
+    state = {
+      scene: autoStart ? 'clockout' : 'title', // 'title' | 'clockout' | 'play' | 'transition' | 'room'
+      time: 0,
+      playTime: 0,
+      clockOutTimer: 0,
+      transitionAlpha: 0,
+      cameraX: 0,
+      score: 0,
+      dodgedCount: 0,
+      storeChimed: false,
+      checkpointX: 180,
+      checkpointY: GROUND_Y,
+      checkpoints: CHECKPOINTS.map(c => ({ ...c, reached: false })),
+      stars: createCollectibleStars(),
+      treasures: TREASURE_META.map(t => ({ ...t, taken: false })),
+      obstacles: createObstacles(),
+      platforms: PLATFORMS.map(p => ({ ...p, bounce: 0 })),
+      particles: [],
+      floats: [],
+      ambientLeaves: Array.from({ length: 16 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: -25 - Math.random() * 25,
+        vy: 14 + Math.random() * 18,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 3,
+        size: 3 + Math.random() * 3.5,
+        hue: Math.random() < 0.5 ? '#ff9b54' : '#f2c166'
+      })),
+      metroX: -260,
+      metroTimer: 3,
+      fox: {
+        x: 135,
+        y: GROUND_Y,
+        vx: 0,
+        vy: 0,
+        w: 32,
+        h: 42,
+        dir: 1,
+        onGround: true,
+        coyote: 0,
+        jumpsLeft: 2,
+        dashTimer: 0,
+        dashCd: 0,
+        invuln: 0,
+        hearts: 5,
+        maxHearts: 5,
+        walkCycle: 0,
+        scaleX: 1,
+        scaleY: 1,
+        tailAngle: 0,
+        tailVel: 0,
+        happyTimer: 0,
+        hurtTimer: 0,
+        blinkTimer: 2.2,
+        blinking: false,
+        hasCat: false,
+        trail: [], // for orange cat follower & dash afterimages
+        afterimages: [],
+      },
+      // Cozy Room interactive finale state
+      room: {
+        timer: 0,
+        phase: 'enter', // 'enter' -> 'snack' -> 'sleep'
+        foxX: 135,
+        foxY: 368,
+        foxDir: 1,
+        lampOn: true,
+        diaryShown: false,
+        chillMode: false,
+        shootingStars: [],
+        foxPetTimer: 0,
+        catPetTimer: 0,
+        steamTimer: 0,
+      }
+    };
+
+    // Update UI overlays
+    document.getElementById('titleOverlay').classList.toggle('hidden', autoStart);
+    document.getElementById('endOverlay').classList.add('hidden');
+    document.getElementById('chillBar').classList.add('hidden');
+
+    if (autoStart) {
+      triggerClockOut();
+    }
+  }
+
+  function triggerClockOut() {
+    if (!state || (state.scene !== 'title' && state.scene !== 'clockout')) return;
+    audio.unlock();
+    audio.playClockOut();
+    state.scene = 'clockout';
+    state.clockOutTimer = 0.85;
+    state.fox.happyTimer = 1.6;
+    document.getElementById('titleOverlay').classList.add('hidden');
+    spawnBurst(205, GROUND_Y - 56, '#7dffb3', 18);
+    addFloat(205, GROUND_Y - 82, '✓ 18:00 准点打卡！下班啦~', '#a8ffcf', 1.7);
+    canvas.focus();
+  }
+
+  function addFloat(x, y, text, color = '#ffe9b8', life = 1.35) {
+    state.floats.push({ x, y, text, color, life, maxLife: life, vy: -38 });
+  }
+
+  function spawnBurst(x, y, color, count = 12, speed = 110) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const sp = speed * (0.45 + Math.random() * 0.75);
+      state.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 25,
+        r: 2 + Math.random() * 3,
+        color,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8,
+        gravity: 210
+      });
+    }
+  }
+
+  function spawnHeart(x, y, text = '♥') {
+    state.floats.push({ x, y, text, color: '#ff8da1', life: 1.15, maxLife: 1.15, vy: -46 });
+  }
+
+  // =========================================================================
+  // UPDATE LOGIC
+  // =========================================================================
+  function update(dt) {
+    state.time += dt;
+    audio.updateBgm(dt, state.scene === 'play' || state.scene === 'room' || state.scene === 'clockout');
+
+    // Clouds drift in all scenes
+    for (const c of CLOUDS) {
+      c.x -= c.speed * dt;
+      if (c.x + c.w < -40) c.x = W + 60;
+    }
+
+    // Metro train passing occasionally in background
+    state.metroTimer -= dt;
+    if (state.metroTimer <= 0) {
+      state.metroX += 210 * dt;
+      if (state.metroX > W + 380) {
+        state.metroX = -360;
+        state.metroTimer = 5 + Math.random() * 5;
+      }
+    }
+
+    // Update ambient leaves / wind motes
+    for (const lf of state.ambientLeaves) {
+      lf.x += lf.vx * dt;
+      lf.y += lf.vy * dt + Math.sin(state.time * 2 + lf.rot) * 10 * dt;
+      lf.rot += lf.vrot * dt;
+      if (lf.x < -20) lf.x = W + 20;
+      if (lf.y > H + 15) { lf.y = -15; lf.x = Math.random() * W; }
+    }
+
+    // Update particles & floating texts
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+      p.vy += (p.gravity || 0) * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+    for (let i = state.floats.length - 1; i >= 0; i--) {
+      const f = state.floats[i];
+      f.life -= dt;
+      if (f.life <= 0) { state.floats.splice(i, 1); continue; }
+      f.y += f.vy * dt;
+      f.vy *= 0.96;
+    }
+
+    // Scene-specific updates
+    if (state.scene === 'title') {
+      updateFoxIdleAnim(dt);
+      return;
+    }
+
+    if (state.scene === 'clockout') {
+      updateFoxIdleAnim(dt);
+      state.clockOutTimer -= dt;
+      // Fox happily steps toward the punch clock then out the lobby
+      state.fox.x = lerp(state.fox.x, 225, dt * 3.2);
+      state.fox.walkCycle += dt * 8;
+      if (state.clockOutTimer <= 0) {
+        state.scene = 'play';
+      }
+      return;
+    }
+
+    if (state.scene === 'transition') {
+      state.transitionAlpha += dt * 1.45;
+      if (state.transitionAlpha >= 1) {
+        state.scene = 'room';
+        audio.mode = 'room';
+        state.room.timer = 0;
+        state.room.phase = 'enter';
+        state.room.foxX = 128;
+        state.room.foxY = 368;
+      }
+      return;
+    }
+
+    if (state.scene === 'room') {
+      updateRoomScene(dt);
+      return;
+    }
+
+    // === MAIN PLAY SCENE ===
+    state.playTime += dt;
+    updateFoxPhysics(dt);
+    updateWorldEntities(dt);
+
+    // Smooth camera lookahead
+    const targetCamX = clamp(state.fox.x - W * 0.34 + state.fox.dir * 38, 0, WORLD_W - W);
+    state.cameraX = lerp(state.cameraX, targetCamX, Math.min(1, dt * 6.5));
+  }
+
+  function updateFoxIdleAnim(dt) {
+    const f = state.fox;
+    f.blinkTimer -= dt;
+    if (f.blinkTimer <= 0) {
+      f.blinking = !f.blinking;
+      f.blinkTimer = f.blinking ? 0.13 : 2.1 + Math.random() * 2.4;
+    }
+    const targetTail = Math.sin(state.time * 4.2) * 0.22;
+    f.tailAngle = lerp(f.tailAngle, targetTail, dt * 8);
+    f.scaleX = lerp(f.scaleX, 1, dt * 10);
+    f.scaleY = lerp(f.scaleY, 1, dt * 10);
+  }
+
+  function updateFoxPhysics(dt) {
+    const f = state.fox;
+    updateFoxIdleAnim(dt);
+
+    if (f.invuln > 0) f.invuln = Math.max(0, f.invuln - dt);
+    if (f.happyTimer > 0) f.happyTimer = Math.max(0, f.happyTimer - dt);
+    if (f.hurtTimer > 0) f.hurtTimer = Math.max(0, f.hurtTimer - dt);
+    if (f.dashCd > 0) f.dashCd = Math.max(0, f.dashCd - dt);
+    if (keys.jumpQueued > 0) keys.jumpQueued = Math.max(0, keys.jumpQueued - dt);
+    if (keys.dashQueued > 0) keys.dashQueued = Math.max(0, keys.dashQueued - dt);
+
+    // Afterimages fade
+    for (let i = f.afterimages.length - 1; i >= 0; i--) {
+      f.afterimages[i].alpha -= dt * 4.5;
+      if (f.afterimages[i].alpha <= 0) f.afterimages.splice(i, 1);
+    }
+
+    // Dash trigger
+    if (keys.dashQueued > 0 && f.dashCd <= 0 && f.dashTimer <= 0) {
+      keys.dashQueued = 0;
+      f.dashTimer = 0.18;
+      f.dashCd = 0.78;
+      f.vx = f.dir * 515;
+      f.vy = Math.min(f.vy, 0) * 0.25;
+      f.scaleX = 1.28;
+      f.scaleY = 0.78;
+      audio.playDash();
+      spawnBurst(f.x - f.dir * 12, f.y - 20, '#ffd494', 8, 80);
+    }
+
+    const moveInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+
+    if (f.dashTimer > 0) {
+      f.dashTimer -= dt;
+      f.vy *= 0.85;
+      if (Math.random() < 0.7) {
+        f.afterimages.push({ x: f.x, y: f.y, dir: f.dir, alpha: 0.45 });
+      }
+    } else {
+      const maxSpeed = 268;
+      const accel = f.onGround ? 1950 : 1350;
+      const friction = f.onGround ? 1800 : 420;
+      if (moveInput !== 0) {
+        f.dir = moveInput;
+        f.vx += moveInput * accel * dt;
+        f.vx = clamp(f.vx, -maxSpeed, maxSpeed);
+      } else {
+        if (Math.abs(f.vx) <= friction * dt) f.vx = 0;
+        else f.vx -= Math.sign(f.vx) * friction * dt;
+      }
+    }
+
+    // Coyote timer
+    if (f.onGround) {
+      f.coyote = 0.12;
+      f.jumpsLeft = 2;
+    } else {
+      f.coyote = Math.max(0, f.coyote - dt);
+    }
+
+    // Jump trigger (ground/coyote or double-jump tail flutter!)
+    if (keys.jumpQueued > 0) {
+      if (f.coyote > 0) {
+        keys.jumpQueued = 0;
+        f.vy = -482;
+        f.onGround = false;
+        f.coyote = 0;
+        f.jumpsLeft = 1;
+        f.scaleX = 0.80;
+        f.scaleY = 1.24;
+        audio.playJump(false);
+        spawnBurst(f.x, f.y, '#ffe8cc', 6, 55);
+      } else if (f.jumpsLeft > 0) {
+        keys.jumpQueued = 0;
+        f.vy = -435;
+        f.jumpsLeft = 0;
+        f.scaleX = 1.20;
+        f.scaleY = 0.84;
+        f.tailAngle = -0.8;
+        audio.playJump(true);
+        spawnBurst(f.x - f.dir * 10, f.y - 12, '#fff0d6', 10, 85);
+      }
+    }
+
+    // Variable jump height + gentle tail flutter glide when holding jump while falling
+    if (f.dashTimer <= 0) {
+      let grav = 1280;
+      if (f.vy < 0 && !keys.jumpHeld) {
+        grav = 2050; // crisp short hop
+      } else if (f.vy > 40 && keys.jumpHeld) {
+        grav = 560;  // cozy fluffy tail flutter glide!
+        f.vy = Math.min(f.vy, 185);
+      }
+      f.vy += grav * dt;
+      f.vy = Math.min(f.vy, 720);
+    }
+
+    // Horizontal movement
+    const prevY = f.y;
+    f.x = clamp(f.x + f.vx * dt, 70, WORLD_W - 120);
+
+    // Vertical movement & platform landings
+    f.y += f.vy * dt;
+    const wasOnGround = f.onGround;
+    f.onGround = false;
+
+    // Platform collisions (one-way landing from above)
+    for (const p of state.platforms) {
+      if (p.bounce > 0) p.bounce = Math.max(0, p.bounce - dt * 5.5);
+      if (f.vy >= 0 && f.x + 12 > p.x && f.x - 12 < p.x + p.w) {
+        if (prevY <= p.y + 8 && f.y >= p.y) {
+          f.y = p.y;
+          if (p.kind === 'bouncy') {
+            f.vy = -595;
+            f.onGround = false;
+            f.jumpsLeft = 1;
+            p.bounce = 1;
+            f.scaleX = 0.76;
+            f.scaleY = 1.28;
+            f.happyTimer = 0.55;
+            audio.playBounce();
+            spawnBurst(f.x, p.y, '#ffdf9e', 10, 95);
+            addFloat(f.x, p.y - 26, '弹~♪', '#ffe099', 0.7);
+          } else {
+            f.vy = 0;
+            f.onGround = true;
+          }
+          break;
+        }
+      }
+    }
+
+    // Main street ground
+    if (f.y >= GROUND_Y) {
+      f.y = GROUND_Y;
+      f.vy = 0;
+      f.onGround = true;
+    }
+
+    // Landing squash
+    if (!wasOnGround && f.onGround) {
+      f.scaleX = 1.22;
+      f.scaleY = 0.80;
+      spawnBurst(f.x, f.y, '#ebd7be', 4, 42);
+    }
+
+    // Walk animation & dust puffs
+    if (f.onGround && Math.abs(f.vx) > 20) {
+      f.walkCycle += dt * (Math.abs(f.vx) * 0.048);
+      if (Math.random() < 0.14) {
+        state.particles.push({
+          x: f.x - f.dir * 8, y: f.y - 2,
+          vx: -f.dir * (18 + Math.random() * 25), vy: -12 - Math.random() * 16,
+          r: 2 + Math.random() * 2, color: 'rgba(255,235,210,0.65)',
+          life: 0.3, maxLife: 0.3, gravity: 20
+        });
+      }
+    } else if (!f.onGround) {
+      f.walkCycle += dt * 4;
+    }
+
+    // Expressive tail lag physics
+    const targetTail = !f.onGround
+      ? clamp(f.vy * 0.0014, -0.5, 0.6) + Math.sin(state.time * 16) * (keys.jumpHeld && f.vy > 20 ? 0.32 : 0.06)
+      : Math.sin(f.walkCycle * 1.6) * (Math.abs(f.vx) > 20 ? 0.25 : 0.12);
+    f.tailAngle = lerp(f.tailAngle, targetTail, Math.min(1, dt * 11));
+
+    // Record trail for orange cat follower
+    if (f.trail.length === 0 || Math.hypot(f.x - f.trail[0].x, f.y - f.trail[0].y) > 4) {
+      f.trail.unshift({ x: f.x, y: f.y, dir: f.dir });
+      if (f.trail.length > 26) f.trail.pop();
+    }
+  }
+
+  function hurtFox(msg, pushDir = -1) {
+    const f = state.fox;
+    if (f.invuln > 0 || f.dashTimer > 0) return;
+    f.hearts = Math.max(0, f.hearts - 1);
+    f.invuln = 1.35;
+    f.hurtTimer = 0.55;
+    f.vx = pushDir * 170;
+    f.vy = -255;
+    f.onGround = false;
+    f.scaleX = 0.82;
+    f.scaleY = 1.18;
+    audio.playHurt();
+    spawnBurst(f.x, f.y - 20, '#ffb4a2', 10, 90);
+    addFloat(f.x, f.y - 54, msg, '#ffc4b5', 1.25);
+
+    if (f.hearts <= 0) {
+      // Cozy no-stress respawn at nearest lit streetlamp checkpoint!
+      f.hearts = 3;
+      f.x = state.checkpointX;
+      f.y = state.checkpointY;
+      f.vx = 0;
+      f.vy = 0;
+      f.invuln = 1.8;
+      addFloat(f.x, f.y - 68, '在路灯下深呼吸一下，继续回家~', '#ffe5a3', 1.8);
+      spawnBurst(f.x, f.y - 24, '#ffe5a3', 16, 110);
+    }
+  }
+
+  function updateWorldEntities(dt) {
+    const f = state.fox;
+    const fx = f.x;
+    const fy = f.y - 20;
+
+    // Convenience store welcome chime & free mood heal!
+    if (!state.storeChimed && f.x > 3270 && f.x < 3440 && f.y > 310) {
+      state.storeChimed = true;
+      audio.playStoreChime();
+      if (f.hearts < f.maxHearts) {
+        f.hearts++;
+        addFloat(3360, GROUND_Y - 76, '叮咚~ 欢迎光临！心情 +1 ♥', '#a8ffcf', 1.6);
+      } else {
+        addFloat(3360, GROUND_Y - 76, '叮咚~ 便利店的暖风好舒服~', '#fff1b8', 1.5);
+      }
+      f.happyTimer = 1.0;
+      spawnBurst(3360, GROUND_Y - 40, '#ffe89c', 12, 85);
+    }
+
+    // Streetlamp checkpoints
+    for (const cp of state.checkpoints) {
+      if (!cp.reached && f.x >= cp.x - 18) {
+        cp.reached = true;
+        state.checkpointX = cp.x;
+        state.checkpointY = GROUND_Y;
+        audio.playCheckpoint();
+        spawnBurst(cp.x, GROUND_Y - 88, '#ffdf88', 16, 95);
+        addFloat(cp.x, GROUND_Y - 108, '✨ ' + cp.label, '#ffe8a8', 1.8);
+      }
+    }
+
+    // Golden Mood Stars
+    for (const s of state.stars) {
+      if (s.taken) continue;
+      const sy = s.y + Math.sin(state.time * 3.2 + s.phase) * 5;
+      if (Math.hypot(fx - s.x, fy - sy) < 28) {
+        s.taken = true;
+        state.score += 20;
+        audio.playStar();
+        spawnBurst(s.x, sy, '#ffe37d', 7, 70);
+      }
+    }
+
+    // 5 Home Treasures
+    for (const tr of state.treasures) {
+      if (tr.taken) continue;
+      const ty = tr.y + (tr.id === 'cat' ? 0 : Math.sin(state.time * 2.8) * 5);
+      const radius = tr.id === 'cat' ? 42 : 32;
+      if (Math.hypot(fx - tr.x, fy - ty) < radius) {
+        tr.taken = true;
+        state.score += 200;
+        f.happyTimer = 1.25;
+        if (tr.id === 'cat') {
+          f.hasCat = true;
+          audio.playMeow();
+          spawnBurst(tr.x, ty, '#ffb870', 18, 100);
+          addFloat(tr.x, ty - 38, '🐱 喵~ 小橘猫决定跟你回家！', '#ffd599', 2.0);
+        } else {
+          audio.playTreasure();
+          spawnBurst(tr.x, ty, '#ffdf8c', 18, 110);
+          addFloat(tr.x, ty - 34, `${tr.icon} 买到${tr.name}啦! +200`, '#fff0a8', 1.8);
+        }
+      }
+    }
+
+    // Obstacles
+    for (const ob of state.obstacles) {
+      if (ob.kind === 'puddle') {
+        if (f.onGround && Math.abs(f.y - GROUND_Y) < 6 && f.x > ob.x + 8 && f.x < ob.x + ob.w - 8) {
+          hurtFox('呜...踩到水洼啦！', -f.dir);
+          spawnBurst(f.x, GROUND_Y - 2, '#9ed8ff', 10, 85);
+        }
+      } else if (ob.kind === 'cone') {
+        if (Math.abs(f.x - (ob.x + ob.w / 2)) < 20 && f.y > ob.y + 6 && f.y - f.h < ob.y + ob.h) {
+          hurtFox('哎呀，差点绊倒！', f.x < ob.x ? -1 : 1);
+        }
+      } else if (ob.kind === 'plane') {
+        ob.x -= ob.speed * dt;
+        if (ob.x < ob.minX) ob.x = ob.maxX;
+        ob.y = ob.baseY + Math.sin(state.time * 3.8 + ob.phase) * 14;
+        const dist = Math.hypot(fx - ob.x, fy - ob.y);
+        if (dist < 22) {
+          if (f.dashTimer > 0) {
+            if (!ob.dodged) {
+              ob.dodged = true;
+              state.dodgedCount++;
+              state.score += 80;
+              audio.playDodge();
+              addFloat(ob.x, ob.y - 24, '下班冲刺！明天再看 +80', '#a8ffcf', 1.4);
+            }
+          } else {
+            hurtFox('别在6点发需求呀！', -1);
+          }
+        } else if (!ob.dodged && f.x > ob.x + 28 && Math.abs(f.x - ob.x) < 110 && f.y < ob.y + 18) {
+          ob.dodged = true;
+          state.dodgedCount++;
+          state.score += 80;
+          audio.playDodge();
+          addFloat(f.x, f.y - 52, '下班勿扰！+80', '#b5ffd9', 1.25);
+        }
+      } else if (ob.kind === 'bubble') {
+        ob.y = ob.baseY + Math.sin(state.time * ob.speed + ob.phase) * ob.amp;
+        if (Math.hypot(fx - ob.x, fy - ob.y) < 25) {
+          if (f.dashTimer > 0) {
+            if (!ob.dodged) {
+              ob.dodged = true;
+              state.dodgedCount++;
+              state.score += 100;
+              audio.playDodge();
+              addFloat(ob.x, ob.y - 26, '已读不回！+100', '#a8ffcf', 1.35);
+            }
+          } else {
+            hurtFox('假装没看到微信红点！', f.x < ob.x ? -1 : 1);
+          }
+        } else if (!ob.dodged && f.x > ob.x + 26 && Math.abs(f.x - ob.x) < 95) {
+          ob.dodged = true;
+          state.dodgedCount++;
+          state.score += 100;
+          audio.playDodge();
+          addFloat(f.x, f.y - 56, '已读不回！+100', '#b5ffd9', 1.3);
+        }
+      } else if (ob.kind === 'can') {
+        ob.x += ob.vx * dt;
+        ob.rot += (ob.vx * dt) * 0.1;
+        if (ob.x < ob.minX) { ob.x = ob.minX; ob.vx = Math.abs(ob.vx); }
+        if (ob.x > ob.maxX) { ob.x = ob.maxX; ob.vx = -Math.abs(ob.vx); }
+        if (Math.hypot(fx - ob.x, (f.y - 12) - ob.y) < 20) {
+          hurtFox('叮铃哐啷易拉罐！', f.x < ob.x ? -1 : 1);
+        }
+      } else if (ob.kind === 'ac') {
+        if (!ob.dropping) {
+          ob.dropTimer -= dt;
+          if (ob.dropTimer <= 0) {
+            ob.dropping = true;
+            ob.dropY = ob.y + 24;
+            ob.dropVy = 45;
+          }
+        } else {
+          ob.dropVy += 520 * dt;
+          ob.dropY += ob.dropVy * dt;
+          if (Math.hypot(fx - (ob.x + 20), fy - ob.dropY) < 18) {
+            hurtFox('空调滴水冰冰凉！', -1);
+            ob.dropping = false;
+            ob.dropTimer = 1.45;
+          } else if (ob.dropY >= GROUND_Y) {
+            spawnBurst(ob.x + 20, GROUND_Y - 2, '#9ed8ff', 5, 45);
+            ob.dropping = false;
+            ob.dropTimer = 1.35;
+          }
+        }
+      } else if (ob.kind === 'shiba') {
+        ob.hopPhase += dt * 4.5;
+        const hopY = Math.max(0, Math.sin(ob.hopPhase)) * 12;
+        const sx = ob.x;
+        const sy = ob.y - 18 - hopY;
+        if (Math.hypot(fx - sx, fy - sy) < 25) {
+          hurtFox('汪汪！小柴犬太热情啦~', f.x < sx ? -1 : 1);
+          audio.playWoof();
+        } else if (!ob.cheered && f.x > sx + 22 && Math.abs(f.x - sx) < 90 && f.y < ob.y - 24) {
+          ob.cheered = true;
+          state.score += 100;
+          f.happyTimer = 0.8;
+          audio.playWoof();
+          spawnHeart(sx, ob.y - 46, '汪! ♥');
+          addFloat(f.x, f.y - 54, '小柴犬祝你下班快乐 +100', '#ffe49e', 1.4);
+        }
+      }
+    }
+
+    // Check arrival at Room 302 Door! (x = 6265, y = 138)
+    if (Math.abs(f.x - 6265) < 34 && Math.abs(f.y - 138) < 26) {
+      state.score += f.hearts * 100;
+      state.scene = 'transition';
+      state.transitionAlpha = 0;
+      audio.playArriveHome();
+      spawnBurst(6265, 108, '#ffe08a', 26, 130);
+      addFloat(6265, 72, '🏠 咔哒~ 我回来啦！', '#fff2bd', 1.6);
+    }
+  }
+
+  function updateRoomScene(dt) {
+    const r = state.room;
+    r.timer += dt;
+    if (r.foxPetTimer > 0) r.foxPetTimer -= dt;
+    if (r.catPetTimer > 0) r.catPetTimer -= dt;
+
+    // Choreographed cozy homecoming inside Room 302!
+    if (r.phase === 'enter') {
+      r.foxX = lerp(r.foxX, 455, dt * 1.8);
+      state.fox.walkCycle += dt * 7;
+      if (r.timer > 1.85) {
+        r.phase = 'snack';
+        state.fox.happyTimer = 2.0;
+        spawnHeart(r.foxX, r.foxY - 56, '暖和~ ♥');
+      }
+    } else if (r.phase === 'snack') {
+      if (r.timer > 3.1) {
+        r.phase = 'sleep';
+      }
+    } else if (r.phase === 'sleep') {
+      r.foxX = lerp(r.foxX, 718, dt * 2.2);
+      if (r.foxX < 706) state.fox.walkCycle += dt * 6;
+      if (!r.diaryShown && r.timer > 3.85) {
+        r.diaryShown = true;
+        showEndDiary();
+      }
+    }
+
+    // Rising steam particles on warm food/tea
+    r.steamTimer -= dt;
+    if (r.steamTimer <= 0) {
+      r.steamTimer = 0.34;
+      state.particles.push({
+        x: 472 + (Math.random() - 0.5) * 44,
+        y: 334,
+        vx: (Math.random() - 0.5) * 8,
+        vy: -18 - Math.random() * 14,
+        r: 2.5 + Math.random() * 2.5,
+        color: 'rgba(255,248,236,0.45)',
+        life: 1.4,
+        maxLife: 1.4,
+        gravity: -4
+      });
+    }
+
+    // Shooting stars outside the window
+    for (let i = r.shootingStars.length - 1; i >= 0; i--) {
+      const st = r.shootingStars[i];
+      st.x += st.vx * dt;
+      st.y += st.vy * dt;
+      st.life -= dt;
+      if (st.life <= 0) r.shootingStars.splice(i, 1);
+    }
+  }
+
+  function showEndDiary() {
+    const gotList = state.treasures.filter(t => t.taken);
+    const gotCount = gotList.length;
+    const mins = Math.floor(state.playTime / 60);
+    const secs = Math.floor(state.playTime % 60);
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    const stars = (gotCount >= 4 || state.score >= 1650) ? '★★★' : (gotCount >= 2 || state.score >= 950) ? '★★☆' : '★☆☆';
+    let title = '顺利回到温暖小家啦！';
+    let quote = '推开出租屋门的那一刻，一整天的疲惫都融化在暖黄台灯里啦~';
+    if (gotCount === 5) {
+      title = '完美满载而归的夜晚！';
+      quote = '小雏菊、热宵夜、还有蹭饭的小橘猫全都带回家了，今晚幸福感满分！';
+    } else if (gotCount >= 3) {
+      title = '香喷喷的治愈下班夜~';
+      quote = '晚霞、便利店叮咚声和热乎乎的宵夜，都是准点下班的奖励呀！';
+    } else if (state.dodgedCount >= 3) {
+      title = '丝滑躲过所有加班消息！';
+      quote = '已读不回是打工人最后的温柔，泡杯热茶早点钻被窝吧~';
+    }
+
+    document.getElementById('endStars').textContent = stars;
+    document.getElementById('endTitle').textContent = title;
+    document.getElementById('endQuote').textContent = quote;
+    document.getElementById('statTime').textContent = timeStr;
+    document.getElementById('statScore').textContent = String(state.score);
+    document.getElementById('statDodged').textContent = `${state.dodgedCount} 条`;
+    document.getElementById('statTreasures').textContent = `${gotCount} / 5`;
+
+    const pills = document.getElementById('endPills');
+    pills.innerHTML = '';
+    for (const tr of state.treasures) {
+      const span = document.createElement('span');
+      span.className = 'pill' + (tr.taken ? ' got' : '');
+      span.textContent = `${tr.icon} ${tr.name}`;
+      pills.appendChild(span);
+    }
+
+    document.getElementById('endOverlay').classList.remove('hidden');
+    document.getElementById('chillBar').classList.add('hidden');
+  }
+
+  // =========================================================================
+  // RENDERING — COZY HAND-CRAFTED CANVAS ART
+  // =========================================================================
+  function getSkyPalette(progress) {
+    const stops = [
+      { p: 0.00, top: '#476ba8', mid: '#e58678', bot: '#ffd59a' }, // 18:00 Golden sunset
+      { p: 0.36, top: '#323b78', mid: '#a85a82', bot: '#f29e79' }, // 18:22 Lilac dusk
+      { p: 0.70, top: '#1a2048', mid: '#3a3870', bot: '#855a7a' }, // 18:45 Deep twilight
+      { p: 1.00, top: '#0e1430', mid: '#1c2752', bot: '#394170' }, // 19:00 Cozy starlight
+    ];
+    let a = stops[0], b = stops[stops.length - 1];
+    for (let i = 0; i < stops.length - 1; i++) {
+      if (progress >= stops[i].p && progress <= stops[i + 1].p) {
+        a = stops[i]; b = stops[i + 1]; break;
+      }
+    }
+    const t = b.p === a.p ? 0 : (progress - a.p) / (b.p - a.p);
+    return {
+      top: lerpColor(a.top, b.top, t),
+      mid: lerpColor(a.mid, b.mid, t),
+      bot: lerpColor(a.bot, b.bot, t),
+    };
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    if (state.scene === 'room') {
+      drawCozyRoomScene();
+      return;
+    }
+
+    const progress = clamp(state.fox.x / 6265, 0, 1);
+    const pal = getSkyPalette(progress);
+
+    // 1. Dynamic sunset-to-starlight sky gradient
+    const skyG = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    skyG.addColorStop(0, pal.top);
+    skyG.addColorStop(0.55, pal.mid);
+    skyG.addColorStop(1, pal.bot);
+    ctx.fillStyle = skyG;
+    ctx.fillRect(0, 0, W, H);
+
+    // Setting Sun (Zone 1)
+    if (progress < 0.55) {
+      const sunAlpha = clamp(1 - progress / 0.52, 0, 1);
+      const sunX = W * 0.72 - progress * 140;
+      const sunY = 128 + progress * 210;
+      const sg = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 130);
+      sg.addColorStop(0, `rgba(255, 245, 200, ${0.9 * sunAlpha})`);
+      sg.addColorStop(0.35, `rgba(255, 184, 118, ${0.45 * sunAlpha})`);
+      sg.addColorStop(1, 'rgba(255, 140, 100, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(sunX, sunY, 130, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(255, 246, 214, ${0.95 * sunAlpha})`;
+      ctx.beginPath(); ctx.arc(sunX, sunY, 34, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Twinkling stars (fade in smoothly past 22%)
+    const starAlpha = clamp((progress - 0.20) / 0.50, 0, 1);
+    if (starAlpha > 0.01) {
+      for (const st of STARS) {
+        const tw = 0.45 + 0.55 * Math.sin(state.time * st.speed + st.phase);
+        ctx.fillStyle = `rgba(255, 247, 218, ${starAlpha * tw})`;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Crescent Moon (rises gracefully in Zone 2 & 3)
+    const moonAlpha = clamp((progress - 0.32) / 0.35, 0, 1);
+    if (moonAlpha > 0.01) {
+      const mx = W * 0.78;
+      const my = lerp(145, 76, clamp((progress - 0.32) / 0.68, 0, 1));
+      const mg = ctx.createRadialGradient(mx, my, 8, mx, my, 68);
+      mg.addColorStop(0, `rgba(255, 244, 198, ${0.35 * moonAlpha})`);
+      mg.addColorStop(1, 'rgba(255, 244, 198, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.arc(mx, my, 68, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.globalAlpha = moonAlpha;
+      ctx.fillStyle = '#fff5cc';
+      ctx.beginPath(); ctx.arc(mx, my, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = pal.top;
+      ctx.beginPath(); ctx.arc(mx + 8, my - 5, 19, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Soft drifting dusk clouds
+    ctx.fillStyle = `rgba(255, 215, 190, ${lerp(0.32, 0.09, progress)})`;
+    for (const c of CLOUDS) {
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.55, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x - c.w * 0.25, c.y + 4, c.w * 0.3, c.h * 0.42, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x + c.w * 0.26, c.y + 3, c.w * 0.32, c.h * 0.44, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Far skyline (parallax 0.16)
+    const farColor = lerpColor('#635478', '#171d3d', progress);
+    const camFar = state.cameraX * 0.16;
+    for (const b of FAR_BUILDINGS) {
+      const sx = b.x - camFar;
+      if (sx + b.w < -20 || sx > W + 20) continue;
+      const by = GROUND_Y - b.h;
+      ctx.fillStyle = farColor;
+      ctx.fillRect(sx, by, b.w, b.h);
+      if (b.spire) {
+        ctx.fillRect(sx + b.w * 0.48, by - 22, 3, 22);
+      }
+      for (const w of b.wins) {
+        ctx.fillStyle = w.warm
+          ? `rgba(255, 222, 148, ${lerp(0.35, 0.72, progress)})`
+          : `rgba(175, 225, 255, ${lerp(0.25, 0.5, progress)})`;
+        ctx.fillRect(sx + 7 + w.c * 11, by + 10 + w.r * 15, 5, 7);
+      }
+    }
+
+    // Elevated metro viaduct & glowing passing evening train (parallax 0.28)
+    const trackY = 278;
+    ctx.fillStyle = lerpColor('#4c4363', '#1d2240', progress);
+    ctx.fillRect(0, trackY, W, 8);
+    for (let px = -(state.cameraX * 0.28 % 140); px < W; px += 140) {
+      ctx.fillRect(px, trackY + 8, 12, GROUND_Y - trackY);
+    }
+    if (state.metroX > -350 && state.metroX < W + 350) {
+      drawEveningMetro(state.metroX, trackY - 19);
+    }
+
+    // 3. Mid-ground buildings & city trees (parallax 0.42)
+    const midColor = lerpColor('#54486b', '#23284a', progress);
+    const camMid = state.cameraX * 0.42;
+    for (const p of MID_PROPS) {
+      const sx = p.x - camMid;
+      if (sx < -160 || sx > W + 160) continue;
+      if (p.kind === 'bldg') {
+        const by = GROUND_Y - p.h;
+        ctx.fillStyle = midColor;
+        ctx.fillRect(sx, by, p.w, p.h);
+        if (p.roof) {
+          ctx.fillStyle = lerpColor('#6b4d63', '#2e3154', progress);
+          ctx.fillRect(sx - 3, by - 5, p.w + 6, 7);
+        }
+        for (const w of p.wins) {
+          ctx.fillStyle = w.warm
+            ? `rgba(255, 218, 138, ${lerp(0.45, 0.85, progress)})`
+            : 'rgba(180, 225, 255, 0.45)';
+          ctx.fillRect(sx + 10 + w.c * 16, by + 13 + w.r * 20, 8, 10);
+        }
+      } else {
+        // Tree silhouette with cozy sunset/night canopy
+        ctx.fillStyle = lerpColor('#4d3b47', '#1c1f38', progress);
+        ctx.fillRect(sx - 4, GROUND_Y - p.h * 0.55, 8, p.h * 0.55);
+        ctx.fillStyle = p.autumn
+          ? lerpColor('#b85f4b', '#3d304d', progress)
+          : lerpColor('#4d6b5e', '#1e3547', progress);
+        ctx.beginPath();
+        ctx.arc(sx, GROUND_Y - p.h * 0.65, p.r, 0, Math.PI * 2);
+        ctx.arc(sx - p.r * 0.55, GROUND_Y - p.h * 0.55, p.r * 0.72, 0, Math.PI * 2);
+        ctx.arc(sx + p.r * 0.55, GROUND_Y - p.h * 0.55, p.r * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 4. WORLD SPACE LAYER
+    ctx.save();
+    ctx.translate(-state.cameraX, 0);
+
+    // Streetlamps & warm halos
+    drawStreetlamps(progress);
+
+    // Landmarks behind fox
+    drawOfficeBuildingLobby();
+    drawBusStop();
+    drawFoxCafe();
+    drawOverpassPillars();
+    drawConvenienceStore();
+    drawSweetPotatoCart();
+    drawNeighborhoodArch();
+    drawApartmentBuilding302();
+
+    // Signposts
+    drawSignposts();
+
+    // Street & Sidewalk
+    drawGround(progress);
+
+    // Platforms
+    drawPlatforms();
+
+    // Checkpoints
+    drawCheckpoints();
+
+    // Stars & Treasures
+    drawStarsAndTreasures();
+
+    // Obstacles
+    drawObstacles();
+
+    // Following Orange Cat (if befriended!)
+    if (state.fox.hasCat) {
+      drawFollowerCat();
+    }
+
+    // Fox dash afterimages
+    for (const img of state.fox.afterimages) {
+      ctx.save();
+      ctx.globalAlpha = img.alpha * 0.5;
+      drawLittleFox(img.x, img.y, img.dir, 1, 1, 0, 0, 'dash', false);
+      ctx.restore();
+    }
+
+    // Protagonist: Cute Little Fox!
+    const f = state.fox;
+    const blinkHide = f.invuln > 0 && Math.floor(f.invuln * 16) % 2 === 0;
+    if (!blinkHide) {
+      const mood = f.hurtTimer > 0 ? 'hurt' : f.happyTimer > 0 ? 'happy' : f.dashTimer > 0 ? 'dash' : 'normal';
+      drawLittleFox(f.x, f.y, f.dir, f.scaleX, f.scaleY, f.walkCycle, f.tailAngle, mood, f.blinking);
+    }
+
+    // World-space particles & floats
+    drawParticlesAndFloats();
+
+    ctx.restore();
+
+    // 5. Ambient evening leaves / breeze motes (screen space)
+    for (const lf of state.ambientLeaves) {
+      ctx.save();
+      ctx.translate(lf.x, lf.y);
+      ctx.rotate(lf.rot);
+      ctx.fillStyle = progress > 0.68 ? 'rgba(255, 232, 165, 0.55)' : lf.hue;
+      ctx.globalAlpha = progress > 0.68 ? 0.55 : 0.65;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, lf.size, lf.size * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 6. Crisp HUD (during play & clockout)
+    if (state.scene === 'play' || state.scene === 'clockout' || state.scene === 'transition') {
+      drawHUD(progress);
+    }
+
+    // 7. Warm amber transition fade into Room 302
+    if (state.scene === 'transition') {
+      ctx.fillStyle = `rgba(34, 24, 38, ${clamp(state.transitionAlpha, 0, 1)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function drawEveningMetro(x, y) {
+    for (let c = 0; c < 4; c++) {
+      const cx = x + c * 62;
+      fillRoundRect(ctx, cx, y, 56, 17, 4, '#d8e3f2', '#4a5a7a', 1);
+      ctx.fillStyle = '#ff8b54';
+      ctx.fillRect(cx + 2, y + 11, 52, 3);
+      ctx.fillStyle = '#ffe9a8';
+      for (let w = 0; w < 4; w++) {
+        ctx.fillRect(cx + 6 + w * 12, y + 3, 8, 6);
+      }
+    }
+  }
+
+  function drawStreetlamps(progress) {
+    const glowStrength = clamp((progress - 0.12) / 0.4, 0.18, 1);
+    for (const lp of STREETLAMPS) {
+      if (lp.x < state.cameraX - 120 || lp.x > state.cameraX + W + 120) continue;
+      const topY = GROUND_Y - 126;
+      ctx.strokeStyle = '#394059';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(lp.x, GROUND_Y);
+      ctx.lineTo(lp.x, topY);
+      ctx.quadraticCurveTo(lp.x, topY - 12, lp.x + 18, topY - 10);
+      ctx.stroke();
+
+      // Lamp head
+      fillRoundRect(ctx, lp.x + 11, topY - 13, 15, 7, 3, '#4c5473');
+      ctx.fillStyle = '#fff1b5';
+      ctx.beginPath();
+      ctx.arc(lp.x + 18, topY - 5, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Soft warm light cone
+      const lg = ctx.createRadialGradient(lp.x + 18, topY - 4, 4, lp.x + 18, topY + 22, 85);
+      lg.addColorStop(0, `rgba(255, 224, 138, ${0.42 * glowStrength})`);
+      lg.addColorStop(0.5, `rgba(255, 200, 110, ${0.14 * glowStrength})`);
+      lg.addColorStop(1, 'rgba(255, 200, 110, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(lp.x + 18, topY + 12, 85, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawOfficeBuildingLobby() {
+    if (state.cameraX > 520) return;
+    // Sleek modern glass skyscraper ("星云科技大厦")
+    ctx.fillStyle = '#2c3d63';
+    ctx.fillRect(0, 18, 300, GROUND_Y - 18);
+
+    // Glass facade reflections
+    ctx.fillStyle = 'rgba(135, 195, 245, 0.2)';
+    for (let x = 14; x < 285; x += 48) {
+      ctx.fillRect(x, 30, 38, 175);
+    }
+    // Warm lit lobby interior
+    const lobG = ctx.createLinearGradient(0, 215, 0, GROUND_Y);
+    lobG.addColorStop(0, '#4f5d7a');
+    lobG.addColorStop(1, '#786e68');
+    ctx.fillStyle = lobG;
+    ctx.fillRect(10, 215, 278, GROUND_Y - 215);
+
+    // Ceiling warm downlights
+    for (let lx = 50; lx <= 245; lx += 65) {
+      ctx.fillStyle = '#fff3c4';
+      ctx.fillRect(lx - 12, 220, 24, 5);
+      const g = ctx.createRadialGradient(lx, 226, 2, lx, 260, 58);
+      g.addColorStop(0, 'rgba(255, 236, 178, 0.36)');
+      g.addColorStop(1, 'rgba(255, 236, 178, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(lx, 260, 58, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Building name sign
+    fillRoundRect(ctx, 36, 174, 214, 32, 6, '#1f2b47', '#8db9e6', 1.5);
+    ctx.fillStyle = '#fff1cf';
+    ctx.font = 'bold 14px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('星云科技大厦 · NEBULA', 143, 195);
+
+    // Office Wall Clock showing 18:00!
+    ctx.fillStyle = '#fff8ea';
+    ctx.beginPath(); ctx.arc(92, 268, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.5; ctx.stroke();
+    // 6 o'clock hands
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(92, 268); ctx.lineTo(92, 255); // minute -> 12
+    ctx.moveTo(92, 268); ctx.lineTo(92, 279); // hour -> 6
+    ctx.stroke();
+
+    // Potted office monstera plant
+    fillRoundRect(ctx, 44, GROUND_Y - 26, 24, 26, 4, '#c47b52');
+    ctx.fillStyle = '#3f8f66';
+    ctx.beginPath();
+    ctx.ellipse(50, GROUND_Y - 40, 12, 7, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(63, GROUND_Y - 44, 13, 7, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(56, GROUND_Y - 52, 10, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Punch-card Clock Machine (打卡机 at x = 205)
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(201, GROUND_Y - 56, 8, 56);
+    fillRoundRect(ctx, 188, GROUND_Y - 82, 34, 30, 6, '#e8eef5', '#64748b', 1.5);
+    const clocked = state.scene !== 'title';
+    fillRoundRect(ctx, 193, GROUND_Y - 77, 24, 13, 3, clocked ? '#22c55e' : '#38bdf8');
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillText(clocked ? 'OK!' : '18:00', 205, GROUND_Y - 68);
+
+    // Glass exit archway on right side of lobby
+    ctx.strokeStyle = '#9ec5eb';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(256, 250, 44, GROUND_Y - 250);
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.16)';
+    ctx.fillRect(256, 250, 44, GROUND_Y - 250);
+    ctx.fillStyle = '#93c5fd';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText('EXIT →', 278, 244);
+  }
+
+  function drawBusStop() {
+    if (state.cameraX > 1150 || state.cameraX + W < 760) return;
+    // Glass shelter poles & glowing schedule box
+    ctx.fillStyle = '#425575';
+    ctx.fillRect(838, 316, 6, GROUND_Y - 316);
+    ctx.fillRect(994, 316, 6, GROUND_Y - 316);
+    ctx.fillStyle = 'rgba(195, 228, 255, 0.22)';
+    ctx.fillRect(844, 318, 150, 56);
+    // Warm advert lightbox
+    fillRoundRect(ctx, 855, 326, 44, 46, 4, '#fff0c2', '#51678a', 1.5);
+    ctx.fillStyle = '#d96b38';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('早点', 877, 346);
+    ctx.fillText('下班!', 877, 360);
+    // Bench
+    fillRoundRect(ctx, 916, GROUND_Y - 18, 66, 7, 3, '#c4834f');
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(924, GROUND_Y - 11, 5, 11);
+    ctx.fillRect(969, GROUND_Y - 11, 5, 11);
+    // Bus stop sign pole
+    ctx.fillStyle = '#5c7296';
+    ctx.fillRect(1022, 300, 4, GROUND_Y - 300);
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(1024, 298, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.fillText('BUS', 1024, 301);
+  }
+
+  function drawFoxCafe() {
+    if (state.cameraX > 1920 || state.cameraX + W < 1420) return;
+    // Cozy 2-story corner café & flower shop
+    fillRoundRect(ctx, 1490, 178, 315, GROUND_Y - 178, 4, '#6e4f4b', '#4d3636', 2);
+    // Warm café window
+    fillRoundRect(ctx, 1510, 328, 110, 46, 5, '#ffe6a8', '#523632', 2);
+    // Upper flower balcony window
+    fillRoundRect(ctx, 1692, 192, 82, 34, 4, '#ffdf9e', '#523632', 2);
+    // Flower pots outside
+    ctx.fillStyle = '#e07a5f';
+    ctx.fillRect(1672, 214, 18, 12);
+    ctx.fillStyle = '#73c278';
+    ctx.beginPath(); ctx.arc(1681, 210, 8, 0, Math.PI * 2); ctx.fill();
+    // Signboard
+    fillRoundRect(ctx, 1512, 278, 108, 24, 6, '#382527', '#ffd384', 1.5);
+    ctx.fillStyle = '#ffdf9e';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('☕ 狐狸咖啡 · 花店', 1566, 294);
+  }
+
+  function drawOverpassPillars() {
+    if (state.cameraX > 3160 || state.cameraX + W < 2260) return;
+    ctx.fillStyle = '#4a5978';
+    ctx.fillRect(2554, 230, 16, GROUND_Y - 230);
+    ctx.fillRect(2838, 230, 16, GROUND_Y - 230);
+    // Bridge railings
+    ctx.strokeStyle = 'rgba(210, 228, 250, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(2540, 194); ctx.lineTo(2865, 194);
+    ctx.stroke();
+    for (let rx = 2548; rx <= 2858; rx += 22) {
+      ctx.beginPath(); ctx.moveTo(rx, 194); ctx.lineTo(rx, 214); ctx.stroke();
+    }
+    // Glowing blue highway-style direction sign!
+    fillRoundRect(ctx, 2635, 134, 138, 30, 5, '#22577a', '#e0f2fe', 1.5);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('← 写字楼  |  回家 →', 2704, 153);
+  }
+
+  function drawConvenienceStore() {
+    if (state.cameraX > 3620 || state.cameraX + W < 3120) return;
+    // Main store body
+    fillRoundRect(ctx, 3295, 244, 224, GROUND_Y - 244, 4, '#f2eadc', '#3c5e69', 2);
+    // Classic 24H stripe banner (orange, green, teal)
+    ctx.fillStyle = '#f27435'; ctx.fillRect(3295, 244, 224, 10);
+    ctx.fillStyle = '#2e9e84'; ctx.fillRect(3295, 254, 224, 8);
+    ctx.fillStyle = '#3c5e69'; ctx.fillRect(3295, 262, 224, 22);
+    ctx.fillStyle = '#fff6e0';
+    ctx.font = 'bold 13px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏪 24H 狐狸屋便利店', 3407, 278);
+
+    // Bright warm glowing shop windows spilling warm light onto the street!
+    const winG = ctx.createLinearGradient(0, 294, 0, GROUND_Y);
+    winG.addColorStop(0, '#fff7d6');
+    winG.addColorStop(1, '#ffe09e');
+    fillRoundRect(ctx, 3308, 294, 198, GROUND_Y - 294, 4, winG, '#4f6d7a', 2);
+
+    // Interior shelves silhouette
+    ctx.fillStyle = 'rgba(217, 130, 74, 0.35)';
+    ctx.fillRect(3316, 324, 52, 8);
+    ctx.fillRect(3316, 344, 52, 8);
+    ctx.fillRect(3442, 324, 52, 8);
+    ctx.fillRect(3442, 344, 52, 8);
+
+    // Automatic sliding glass doors
+    ctx.strokeStyle = '#538694';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(3378, 300, 56, GROUND_Y - 300);
+    ctx.beginPath(); ctx.moveTo(3406, 300); ctx.lineTo(3406, GROUND_Y); ctx.stroke();
+
+    // Warm light glow on sidewalk
+    const sg = ctx.createRadialGradient(3406, GROUND_Y, 15, 3406, GROUND_Y, 135);
+    sg.addColorStop(0, 'rgba(255, 232, 160, 0.35)');
+    sg.addColorStop(1, 'rgba(255, 232, 160, 0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(3406, GROUND_Y, 135, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawSweetPotatoCart() {
+    if (state.cameraX > 4160 || state.cameraX + W < 3780) return;
+    // Wooden street cart pillars
+    ctx.fillStyle = '#754c2e';
+    ctx.fillRect(3908, 272, 6, GROUND_Y - 272);
+    ctx.fillRect(4018, 272, 6, GROUND_Y - 272);
+    // Cart body & iron oven drum
+    fillRoundRect(ctx, 3914, 330, 104, 42, 5, '#9e6238', '#5c361d', 2);
+    fillRoundRect(ctx, 3934, 306, 38, 34, 6, '#3d3c47', '#24232b', 2);
+    // Warm ember glow in stove
+    ctx.fillStyle = '#ff7b3b';
+    ctx.beginPath(); ctx.arc(3953, 326, 6 + Math.sin(state.time * 9) * 1.2, 0, Math.PI * 2); ctx.fill();
+    // Wheels
+    ctx.fillStyle = '#2d2c36';
+    ctx.beginPath(); ctx.arc(3934, GROUND_Y - 10, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(3998, GROUND_Y - 10, 10, 0, Math.PI * 2); ctx.fill();
+    // Hanging glowing red lantern!
+    const lx = 4020, ly = 286;
+    const lg = ctx.createRadialGradient(lx, ly, 4, lx, ly, 38);
+    lg.addColorStop(0, 'rgba(255, 120, 75, 0.55)');
+    lg.addColorStop(1, 'rgba(255, 120, 75, 0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath(); ctx.arc(lx, ly, 38, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e04838';
+    ctx.beginPath(); ctx.ellipse(lx, ly, 10, 13, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffd97d';
+    ctx.fillRect(lx - 5, ly - 14, 10, 3);
+    ctx.fillRect(lx - 5, ly + 11, 10, 3);
+    // Cart sign
+    ctx.fillStyle = '#fff3d1';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🍠 热烤红薯', 3966, 355);
+  }
+
+  function drawNeighborhoodArch() {
+    if (state.cameraX > 4720 || state.cameraX + W < 4450) return;
+    // Classic residential archway "向阳新村"
+    ctx.fillStyle = '#6b4f54';
+    ctx.fillRect(4540, 224, 18, GROUND_Y - 224);
+    ctx.fillRect(4644, 224, 18, GROUND_Y - 224);
+    fillRoundRect(ctx, 4526, 206, 150, 30, 6, '#523b45', '#ffd08a', 2);
+    ctx.fillStyle = '#ffe8b5';
+    ctx.font = 'bold 13px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏮 向阳新村 · 6号楼', 4601, 226);
+  }
+
+  function drawApartmentBuilding302() {
+    if (state.cameraX + W < 5460) return;
+    // Cozy warm residential apartment building facade!
+    const bx = 5525, bw = 880, by = 38;
+    fillRoundRect(ctx, bx, by, bw, GROUND_Y - by, 6, '#463d57', '#2c253b', 2);
+    // Subtle brick bands
+    ctx.fillStyle = 'rgba(255, 214, 170, 0.06)';
+    for (let y = by + 35; y < GROUND_Y; y += 64) {
+      ctx.fillRect(bx + 6, y, bw - 12, 6);
+    }
+
+    // Neighbors' warm glowing windows
+    const winPositions = [
+      [5585, 250, true], [5730, 175, false], [5880, 130, true], [6035, 255, true],
+      [6200, 255, false], [6315, 255, true], [5635, 125, true], [5750, 295, true],
+    ];
+    for (const [wx, wy, lit] of winPositions) {
+      fillRoundRect(ctx, wx, wy, 56, 42, 4, lit ? '#ffdb91' : '#2b2a42', '#6b5c78', 2);
+      ctx.strokeStyle = '#6b5c78'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(wx + 28, wy); ctx.lineTo(wx + 28, wy + 42);
+      ctx.moveTo(wx, wy + 21); ctx.lineTo(wx + 56, wy + 21);
+      ctx.stroke();
+      if (lit) {
+        const wg = ctx.createRadialGradient(wx + 28, wy + 21, 6, wx + 28, wy + 21, 52);
+        wg.addColorStop(0, 'rgba(255, 216, 130, 0.22)');
+        wg.addColorStop(1, 'rgba(255, 216, 130, 0)');
+        ctx.fillStyle = wg;
+        ctx.beginPath(); ctx.arc(wx + 28, wy + 21, 52, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 1F Building Entrance
+    fillRoundRect(ctx, 5548, 316, 56, GROUND_Y - 316, 4, '#2d2840', '#8f7d99', 2);
+
+    // 3F Room 302 Door — THE GOAL! (x = 6265, standing on porch y = 138)
+    const dx = 6238, dy = 64, dw = 54, dh = 74;
+    // Warm porch sconce glow!
+    const pg = ctx.createRadialGradient(dx + dw / 2, dy - 8, 5, dx + dw / 2, dy + 22, 105);
+    pg.addColorStop(0, 'rgba(255, 224, 138, 0.65)');
+    pg.addColorStop(0.5, 'rgba(255, 198, 110, 0.22)');
+    pg.addColorStop(1, 'rgba(255, 198, 110, 0)');
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.arc(dx + dw / 2, dy + 22, 105, 0, Math.PI * 2); ctx.fill();
+
+    // Door frame & cozy teal door
+    fillRoundRect(ctx, dx - 4, dy - 4, dw + 8, dh + 4, 5, '#e8d4b7');
+    fillRoundRect(ctx, dx, dy, dw, dh, 4, '#43898c', '#2a5a5e', 2);
+    // Decorative inset panel
+    ctx.strokeStyle = 'rgba(255, 245, 225, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(dx + 8, dy + 10, dw - 16, 24);
+    ctx.strokeRect(dx + 8, dy + 42, dw - 16, 22);
+    // Brass 302 plaque
+    fillRoundRect(ctx, dx + 13, dy + 15, 28, 14, 3, '#ffd97d', '#9e7025', 1);
+    ctx.fillStyle = '#4a3110';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('302', dx + 27, dy + 25);
+    // Doorknob
+    ctx.fillStyle = '#ffdf88';
+    ctx.beginPath(); ctx.arc(dx + 43, dy + 42, 4, 0, Math.PI * 2); ctx.fill();
+    // Little porch lamp above door
+    ctx.fillStyle = '#fff5cc';
+    ctx.beginPath(); ctx.arc(dx + dw / 2, dy - 10, 6, 0, Math.PI * 2); ctx.fill();
+    // Fox welcome mat
+    fillRoundRect(ctx, dx + 2, 134, dw - 4, 5, 2, '#d97a41');
+
+    // Pulsing "家 · 302" floating badge
+    const bob = Math.sin(state.time * 3.5) * 4;
+    fillRoundRect(ctx, dx - 18, dy - 46 + bob, 90, 22, 11, 'rgba(242, 116, 53, 0.92)', '#ffe6b8', 1.5);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏠 我的出租屋', dx + dw / 2, dy - 31 + bob);
+  }
+
+  function drawSignposts() {
+    for (const s of SIGNPOSTS) {
+      if (s.x < state.cameraX - 150 || s.x > state.cameraX + W + 150) continue;
+      ctx.fillStyle = '#5c4b59';
+      ctx.fillRect(s.x - 2, GROUND_Y - 46, 4, 46);
+      ctx.font = 'bold 11px "PingFang SC","Microsoft YaHei",sans-serif';
+      const tw = ctx.measureText(s.text).width + 18;
+      fillRoundRect(ctx, s.x - tw / 2, GROUND_Y - 64, tw, 22, 8, 'rgba(30, 32, 56, 0.78)', 'rgba(255, 222, 174, 0.45)', 1.2);
+      ctx.fillStyle = '#ffecd1';
+      ctx.textAlign = 'center';
+      ctx.fillText(s.text, s.x, GROUND_Y - 49);
+    }
+  }
+
+  function drawGround(progress) {
+    const startX = Math.floor(state.cameraX / 64) * 64 - 64;
+    const endX = state.cameraX + W + 128;
+
+    // Sidewalk top strip
+    ctx.fillStyle = lerpColor('#6f6a7d', '#3e3d57', progress);
+    ctx.fillRect(startX, GROUND_Y, endX - startX, 16);
+    // Warm curb highlight
+    ctx.fillStyle = lerpColor('#968ba0', '#5a5878', progress);
+    ctx.fillRect(startX, GROUND_Y, endX - startX, 3);
+    // Asphalt road below
+    ctx.fillStyle = lerpColor('#35374a', '#1f2136', progress);
+    ctx.fillRect(startX, GROUND_Y + 16, endX - startX, H - GROUND_Y - 16);
+
+    // Sidewalk tile seams & road dashes
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    for (let x = startX; x < endX; x += 48) {
+      ctx.fillRect(x, GROUND_Y + 3, 2, 13);
+    }
+    ctx.fillStyle = 'rgba(255, 226, 160, 0.25)';
+    for (let x = Math.floor(state.cameraX / 96) * 96; x < endX; x += 96) {
+      ctx.fillRect(x, GROUND_Y + 38, 42, 4);
+    }
+  }
+
+  function drawPlatforms() {
+    for (const p of state.platforms) {
+      if (p.x + p.w < state.cameraX - 40 || p.x > state.cameraX + W + 40) continue;
+      const squashY = p.kind === 'bouncy' ? Math.sin(p.bounce * Math.PI) * 7 : 0;
+      const py = p.y + squashY;
+
+      if (p.kind === 'bouncy') {
+        // Adorable striped café/store awning!
+        const stripes = Math.max(4, Math.floor(p.w / 18));
+        const sw = p.w / stripes;
+        for (let i = 0; i < stripes; i++) {
+          ctx.fillStyle = i % 2 === 0 ? p.color : p.accent;
+          ctx.fillRect(p.x + i * sw, py, sw + 0.5, p.h - 4);
+          ctx.beginPath();
+          ctx.arc(p.x + i * sw + sw / 2, py + p.h - 4, sw / 2, 0, Math.PI);
+          ctx.fill();
+        }
+        // Subtle bounce chevron cue
+        ctx.fillStyle = 'rgba(255, 250, 230, 0.78)';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('▲ 弹跳雨棚', p.x + p.w / 2, py - 4);
+      } else if (p.kind === 'planter') {
+        fillRoundRect(ctx, p.x, py + 12, p.w, p.h - 12, 4, p.color, '#5c3d2e', 1.5);
+        ctx.fillStyle = p.accent;
+        for (let bx = p.x + 12; bx <= p.x + p.w - 12; bx += 16) {
+          ctx.beginPath(); ctx.arc(bx, py + 8, 12, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (p.kind === 'crate') {
+        fillRoundRect(ctx, p.x, py, p.w, p.h, 4, p.color, '#5c3c22', 2);
+        ctx.strokeStyle = p.accent; ctx.lineWidth = 1.5;
+        ctx.strokeRect(p.x + 5, py + 5, p.w - 10, p.h - 10);
+      } else if (p.kind === 'wall') {
+        fillRoundRect(ctx, p.x, py, p.w, p.h, 3, p.color, '#59372e', 2);
+        fillRoundRect(ctx, p.x - 3, py, p.w + 6, 7, 2, p.accent);
+      } else {
+        fillRoundRect(ctx, p.x, py, p.w, p.h, 4, p.color, '#272c42', 1.5);
+        ctx.fillStyle = p.accent;
+        ctx.fillRect(p.x + 3, py + 2, p.w - 6, 3);
+      }
+    }
+  }
+
+  function drawCheckpoints() {
+    for (const cp of state.checkpoints) {
+      if (cp.x < state.cameraX - 80 || cp.x > state.cameraX + W + 80) continue;
+      // Cozy lantern post
+      ctx.fillStyle = '#474f6e';
+      ctx.fillRect(cp.x - 3, GROUND_Y - 82, 6, 82);
+      fillRoundRect(ctx, cp.x - 13, GROUND_Y - 104, 26, 26, 6, cp.reached ? '#ffdf88' : '#3d4563', '#2a3047', 2);
+      if (cp.reached) {
+        const g = ctx.createRadialGradient(cp.x, GROUND_Y - 91, 4, cp.x, GROUND_Y - 91, 56);
+        g.addColorStop(0, 'rgba(255, 224, 132, 0.55)');
+        g.addColorStop(1, 'rgba(255, 224, 132, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cp.x, GROUND_Y - 91, 56, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = cp.reached ? '#7a4512' : '#94a3b8';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(cp.reached ? '★' : '•', cp.x, GROUND_Y - 87);
+    }
+  }
+
+  function drawStarsAndTreasures() {
+    // Golden Mood Stars
+    for (const s of state.stars) {
+      if (s.taken || s.x < state.cameraX - 30 || s.x > state.cameraX + W + 30) continue;
+      const sy = s.y + Math.sin(state.time * 3.2 + s.phase) * 5;
+      const sg = ctx.createRadialGradient(s.x, sy, 2, s.x, sy, 16);
+      sg.addColorStop(0, 'rgba(255, 232, 138, 0.55)');
+      sg.addColorStop(1, 'rgba(255, 232, 138, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(s.x, sy, 16, 0, Math.PI * 2); ctx.fill();
+
+      // 4-point cute sparkle star
+      ctx.save();
+      ctx.translate(s.x, sy);
+      ctx.rotate(Math.sin(state.time * 2 + s.phase) * 0.2);
+      ctx.fillStyle = '#ffe585';
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const r = i % 2 === 0 ? 8.5 : 3.6;
+        const a = (i * Math.PI) / 4;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 5 Special Home Treasures
+    for (const tr of state.treasures) {
+      if (tr.taken || tr.x < state.cameraX - 60 || tr.x > state.cameraX + W + 60) continue;
+      const ty = tr.y + (tr.id === 'cat' ? 0 : Math.sin(state.time * 2.8) * 5);
+
+      // Warm golden halo
+      const hg = ctx.createRadialGradient(tr.x, ty, 5, tr.x, ty, 34);
+      hg.addColorStop(0, 'rgba(255, 224, 140, 0.6)');
+      hg.addColorStop(1, 'rgba(255, 224, 140, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.arc(tr.x, ty, 34, 0, Math.PI * 2); ctx.fill();
+
+      if (tr.id === 'cat') {
+        drawCuteOrangeCat(tr.x, ty + 16, -1, false, Math.sin(state.time * 3) * 0.15);
+      } else {
+        drawTreasureIcon(tr.id, tr.x, ty);
+      }
+
+      // Floating cute label
+      ctx.fillStyle = '#fff3cf';
+      ctx.font = 'bold 10.5px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(tr.id === 'cat' ? '喵~ 摸摸小橘猫' : tr.name, tr.x, ty - 22);
+    }
+  }
+
+  function drawTreasureIcon(id, x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (id === 'daisy') {
+      // Bouquet of cute daisies wrapped in kraft paper
+      ctx.fillStyle = '#d4a373';
+      ctx.beginPath(); ctx.moveTo(-8, 12); ctx.lineTo(8, 12); ctx.lineTo(11, -2); ctx.lineTo(-11, -2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#52a367';
+      ctx.fillRect(-2, -10, 4, 10);
+      for (const [fx, fy] of [[-6, -7], [6, -7], [0, -13]]) {
+        ctx.fillStyle = '#ffffff';
+        for (let a = 0; a < 6; a++) {
+          ctx.beginPath();
+          ctx.arc(fx + Math.cos(a * 1.05) * 4, fy + Math.sin(a * 1.05) * 4, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#ffca3a';
+        ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (id === 'milk') {
+      // Cute pink strawberry milk carton with straw
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(3, -10); ctx.lineTo(8, -17); ctx.stroke();
+      fillRoundRect(ctx, -9, -7, 18, 20, 3, '#ffadc6', '#c45b7d', 1.5);
+      ctx.fillStyle = '#fff5f8';
+      ctx.beginPath(); ctx.moveTo(-9, -7); ctx.lineTo(0, -13); ctx.lineTo(9, -7); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#e63963';
+      ctx.beginPath(); ctx.arc(0, 3, 4.2, 0, Math.PI * 2); ctx.fill();
+    } else if (id === 'oden') {
+      // Steaming convenience-store oden cup with skewers!
+      ctx.strokeStyle = '#d4a373'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-6, -15); ctx.lineTo(-3, 2); ctx.moveTo(6, -15); ctx.lineTo(3, 2); ctx.stroke();
+      ctx.fillStyle = '#ffe5b4'; ctx.beginPath(); ctx.arc(-5, -9, 4, 0, Math.PI * 2); ctx.fill(); // fishball
+      ctx.fillStyle = '#c97a49'; ctx.beginPath(); ctx.arc(5, -9, 4, 0, Math.PI * 2); ctx.fill(); // chikuwa
+      fillRoundRect(ctx, -11, -3, 22, 16, 4, '#fff4df', '#b86e3b', 1.5);
+      ctx.fillStyle = '#e06d3b';
+      ctx.fillRect(-10, 2, 20, 4);
+    } else if (id === 'potato') {
+      // Roasted sweet potato split open showing golden steaming center!
+      ctx.fillStyle = '#7d3448';
+      ctx.beginPath(); ctx.ellipse(0, 2, 14, 8, -0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd15c';
+      ctx.beginPath(); ctx.ellipse(0, 1, 9, 4.5, -0.2, 0, Math.PI * 2); ctx.fill();
+      // Little steam squiggles
+      ctx.strokeStyle = 'rgba(255,250,235,0.75)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-4, -7); ctx.quadraticCurveTo(-6, -11, -3, -15);
+      ctx.moveTo(4, -7); ctx.quadraticCurveTo(6, -11, 3, -15); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawObstacles() {
+    for (const ob of state.obstacles) {
+      if (ob.x < state.cameraX - 100 || ob.x > state.cameraX + W + 100) continue;
+      if (ob.kind === 'puddle') {
+        ctx.fillStyle = 'rgba(130, 198, 255, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(ob.x + ob.w / 2, ob.y + 4, ob.w / 2, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(220, 245, 255, 0.65)';
+        ctx.lineWidth = 1.2;
+        const rip = Math.max(0.5, Math.abs(state.time * 18) % (ob.w * 0.42));
+        ctx.beginPath();
+        ctx.ellipse(ob.x + ob.w / 2, ob.y + 4, rip, rip * 0.14, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (ob.kind === 'cone') {
+        ctx.fillStyle = '#f26430';
+        ctx.beginPath();
+        ctx.moveTo(ob.x + ob.w / 2, ob.y);
+        ctx.lineTo(ob.x + ob.w - 2, ob.y + ob.h);
+        ctx.lineTo(ob.x + 2, ob.y + ob.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fff5e6';
+        ctx.fillRect(ob.x + 7, ob.y + 11, ob.w - 14, 5);
+        ctx.fillStyle = '#c4451d';
+        ctx.fillRect(ob.x - 2, ob.y + ob.h - 4, ob.w + 4, 4);
+      } else if (ob.kind === 'plane') {
+        // Flying overtime paper plane!
+        ctx.save();
+        ctx.translate(ob.x, ob.y);
+        // Dotted wake
+        ctx.strokeStyle = 'rgba(255, 230, 210, 0.4)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(44, 0); ctx.stroke();
+        ctx.setLineDash([]);
+        // Paper plane body pointing left
+        ctx.fillStyle = '#fff9f0';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-18, 0);
+        ctx.lineTo(14, -9);
+        ctx.lineTo(9, 0);
+        ctx.lineTo(14, 9);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Cheeky overtime tag
+        fillRoundRect(ctx, -28, -24, 58, 15, 7, 'rgba(239, 68, 68, 0.88)');
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 9.5px "PingFang SC","Microsoft YaHei",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ob.label, 1, -13);
+        ctx.restore();
+      } else if (ob.kind === 'bubble') {
+        // Boss WeChat Bubble ("在吗?")
+        ctx.save();
+        ctx.translate(ob.x, ob.y);
+        fillRoundRect(ctx, -28, -14, 56, 26, 8, '#95ec69', '#4c8f35', 1.5);
+        // Tail
+        ctx.fillStyle = '#95ec69';
+        ctx.beginPath(); ctx.moveTo(-6, 12); ctx.lineTo(0, 18); ctx.lineTo(6, 12); ctx.fill();
+        ctx.fillStyle = '#1b3b12';
+        ctx.font = 'bold 10.5px "PingFang SC","Microsoft YaHei",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ob.label, 0, 3);
+        // Iconic red unread dot!
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(26, -12, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.fillText('1', 26, -9);
+        ctx.restore();
+      } else if (ob.kind === 'can') {
+        ctx.save();
+        ctx.translate(ob.x, ob.y);
+        ctx.rotate(ob.rot);
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-4, -2, 8, 4);
+        ctx.restore();
+      } else if (ob.kind === 'ac') {
+        // Wall-mounted AC outdoor unit
+        fillRoundRect(ctx, ob.x, ob.y, 44, 28, 3, '#cbd5e1', '#64748b', 1.5);
+        ctx.fillStyle = '#475569';
+        ctx.beginPath(); ctx.arc(ob.x + 16, ob.y + 14, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(ob.x + 30, ob.y + 6, 9, 16);
+        if (ob.dropping) {
+          ctx.fillStyle = '#7dd3fc';
+          ctx.beginPath();
+          ctx.moveTo(ob.x + 20, ob.dropY - 8);
+          ctx.quadraticCurveTo(ob.x + 26, ob.dropY, ob.x + 20, ob.dropY + 4);
+          ctx.quadraticCurveTo(ob.x + 14, ob.dropY, ob.x + 20, ob.dropY - 8);
+          ctx.fill();
+        } else if (ob.dropTimer < 0.38) {
+          // Droplet forming telegraph
+          ctx.fillStyle = '#bae6fd';
+          ctx.beginPath(); ctx.arc(ob.x + 20, ob.y + 30, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (ob.kind === 'shiba') {
+        const hopY = Math.max(0, Math.sin(ob.hopPhase)) * 12;
+        drawCuteShiba(ob.x, ob.y - hopY, ob.cheered);
+      }
+    }
+  }
+
+  function drawCuteShiba(x, y, happy) {
+    ctx.save();
+    ctx.translate(x, y);
+    // Curled tail wagging
+    ctx.strokeStyle = '#e59a4b'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(14, -18, 6, -Math.PI * 0.4, Math.PI * 1.1 + Math.sin(state.time * 14) * 0.25);
+    ctx.stroke();
+    // Chubby body
+    fillRoundRect(ctx, -14, -22, 28, 16, 8, '#e59a4b');
+    // Cream belly
+    ctx.fillStyle = '#fff4de';
+    ctx.beginPath(); ctx.ellipse(-2, -11, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+    // Little paws
+    ctx.fillStyle = '#fff4de';
+    ctx.fillRect(-10, -8, 5, 8);
+    ctx.fillRect(6, -8, 5, 8);
+    // Head
+    ctx.fillStyle = '#e59a4b';
+    ctx.beginPath(); ctx.arc(-11, -24, 11, 0, Math.PI * 2); ctx.fill();
+    // Pointy ears
+    ctx.beginPath();
+    ctx.moveTo(-19, -30); ctx.lineTo(-16, -40); ctx.lineTo(-11, -33);
+    ctx.moveTo(-10, -33); ctx.lineTo(-5, -40); ctx.lineTo(-2, -30);
+    ctx.fill();
+    // Cream face mask
+    ctx.fillStyle = '#fff4de';
+    ctx.beginPath(); ctx.ellipse(-13, -21, 8, 6, 0, 0, Math.PI * 2); ctx.fill();
+    // Eyes & happy tongue
+    ctx.fillStyle = '#2d1e17';
+    if (happy) {
+      ctx.strokeStyle = '#2d1e17'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(-15, -24, 2.2, Math.PI, 0); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(-15, -25, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(-20, -22, 2, 0, Math.PI * 2); ctx.fill(); // nose
+    ctx.fillStyle = '#ff7b93';
+    ctx.beginPath(); ctx.ellipse(-19, -18, 2.5, 3.2, 0, 0, Math.PI * 2); ctx.fill(); // tongue
+    ctx.restore();
+  }
+
+  function drawCuteOrangeCat(x, y, dir = 1, walking = false, tailWag = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir, 1);
+    const bob = walking ? Math.abs(Math.sin(state.time * 12)) * 4 : 0;
+    ctx.translate(0, -bob);
+
+    // Tail
+    ctx.strokeStyle = '#f2994a';
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-10, -10);
+    ctx.quadraticCurveTo(-18, -20 + tailWag * 14, -12, -26);
+    ctx.stroke();
+
+    // Chubby round body
+    ctx.fillStyle = '#f59e4c';
+    ctx.beginPath(); ctx.ellipse(0, -9, 12, 9, 0, 0, Math.PI * 2); ctx.fill();
+    // Stripes
+    ctx.fillStyle = '#d97724';
+    ctx.fillRect(-4, -17, 3, 5);
+    ctx.fillRect(1, -17, 3, 5);
+    // White paws
+    ctx.fillStyle = '#fff5e6';
+    ctx.beginPath(); ctx.arc(-5, -2, 3, 0, Math.PI * 2); ctx.arc(6, -2, 3, 0, Math.PI * 2); ctx.fill();
+    // Head
+    ctx.fillStyle = '#f59e4c';
+    ctx.beginPath(); ctx.arc(8, -16, 8.5, 0, Math.PI * 2); ctx.fill();
+    // Ears
+    ctx.beginPath();
+    ctx.moveTo(2, -21); ctx.lineTo(4, -29); ctx.lineTo(9, -23);
+    ctx.moveTo(9, -23); ctx.lineTo(14, -29); ctx.lineTo(15, -21);
+    ctx.fill();
+    // White muzzle & happy eyes
+    ctx.fillStyle = '#fff5e6';
+    ctx.beginPath(); ctx.ellipse(10, -13, 5.5, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3b2416'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(10, -17, 2, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = '#ff8fa3';
+    ctx.beginPath(); ctx.arc(13, -14.5, 1.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawFollowerCat() {
+    const f = state.fox;
+    const spot = f.trail[Math.min(f.trail.length - 1, 14)] || { x: f.x - 32, y: f.y, dir: f.dir };
+    const moving = Math.abs(f.vx) > 25;
+    drawCuteOrangeCat(spot.x - spot.dir * 16, spot.y, spot.dir, moving, Math.sin(state.time * 7) * 0.35);
+  }
+
+  // =========================================================================
+  // PROTAGONIST: THE ADORABLE LITTLE OFFICE FOX!
+  // =========================================================================
+  function drawLittleFox(x, y, dir, scaleX, scaleY, walkCycle, tailAngle, mood = 'normal', blinking = false, wearingWorkClothes = true) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir * scaleX, scaleY);
+
+    const stride = Math.sin(walkCycle) * 5.5;
+    const bodyBob = Math.abs(Math.sin(walkCycle)) * 2.2;
+
+    // Ground soft shadow
+    ctx.fillStyle = 'rgba(18, 16, 36, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 16, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 1. BIG FLUFFY SWAYING TAIL (behind body)
+    ctx.save();
+    ctx.translate(-9, -15 - bodyBob);
+    ctx.rotate(-0.35 + tailAngle);
+    // Orange fluffy tail base
+    ctx.fillStyle = '#f27435';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-14, -12, -30, -10, -32, 3);
+    ctx.bezierCurveTo(-30, 14, -12, 14, 0, 5);
+    ctx.closePath();
+    ctx.fill();
+    // Soft warm highlight on tail
+    ctx.fillStyle = '#ff9852';
+    ctx.beginPath();
+    ctx.ellipse(-14, -3, 9, 4.5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    // Fluffy cream tail tip!
+    ctx.fillStyle = '#fff4e0';
+    ctx.beginPath();
+    ctx.moveTo(-21, -5);
+    ctx.bezierCurveTo(-29, -6, -34, 0, -32, 4);
+    ctx.bezierCurveTo(-30, 10, -23, 11, -19, 7);
+    ctx.lineTo(-23, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 2. LITTLE DARK PAWS (Back & Front legs)
+    ctx.fillStyle = '#40271d';
+    // Back leg
+    fillRoundRect(ctx, -7 - stride * 0.7, -11, 6, 11, 3, '#382219');
+    // Front leg
+    fillRoundRect(ctx, 2 + stride * 0.7, -11, 6, 11, 3, '#4a2e23');
+
+    // 3. BODY & COZY OFFICE OUTFIT
+    ctx.save();
+    ctx.translate(0, -bodyBob);
+
+    if (wearingWorkClothes) {
+      // Crisp white office shirt + charcoal pants
+      fillRoundRect(ctx, -10, -25, 20, 17, 7, '#f8fafc', '#cbd5e1', 1);
+      ctx.fillStyle = '#3b4259';
+      ctx.fillRect(-9, -13, 18, 6);
+      // Loosened cute coral-red necktie fluttering!
+      ctx.fillStyle = '#e85d4a';
+      ctx.beginPath();
+      ctx.moveTo(4, -22);
+      ctx.lineTo(8, -22);
+      ctx.lineTo(7 - Math.abs(stride) * 0.25, -11);
+      ctx.lineTo(5 - Math.abs(stride) * 0.25, -9);
+      ctx.lineTo(3 - Math.abs(stride) * 0.25, -11);
+      ctx.closePath();
+      ctx.fill();
+      // Tan crossbody commuter satchel strap & bag
+      ctx.strokeStyle = '#a86934';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(5, -24); ctx.lineTo(-7, -13);
+      ctx.stroke();
+      fillRoundRect(ctx, -13, -16, 11, 9, 2.5, '#c98544', '#7d4b21', 1.2);
+      ctx.fillStyle = '#ffe08a'; // brass buckle
+      ctx.fillRect(-9, -13, 3, 2.5);
+    } else {
+      // Relaxed home pajama sweater!
+      fillRoundRect(ctx, -10, -25, 20, 17, 8, '#f5d0a9', '#d4a373', 1);
+      // Cute fluffy bunny slippers!
+      ctx.fillStyle = '#fff5ea';
+      ctx.beginPath(); ctx.ellipse(-4, -1, 5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(5, -1, 5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Little arm swinging
+    ctx.fillStyle = '#f27435';
+    fillRoundRect(ctx, -2 - stride * 0.35, -21, 5.5, 9, 2.8, '#f27435');
+
+    // 4. BIG ADORABLE FOX HEAD
+    ctx.translate(2, -33);
+
+    // Back ear
+    const earDroop = mood === 'hurt' ? 0.28 : (mood === 'happy' ? -0.1 : Math.sin(state.time * 4) * 0.03);
+    ctx.save();
+    ctx.translate(-5, -8);
+    ctx.rotate(-0.22 + earDroop);
+    ctx.fillStyle = '#df6226';
+    ctx.beginPath(); ctx.moveTo(-4, 2); ctx.lineTo(-2, -13); ctx.lineTo(6, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#40271d'; // dark ear tip
+    ctx.beginPath(); ctx.moveTo(-2.7, -8); ctx.lineTo(-2, -13); ctx.lineTo(1.5, -7.5); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // Head base (fluffy rounded fox silhouette)
+    ctx.fillStyle = '#f27435';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 14.5, 11.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Pointed fluffy cheek tuft on back & cute snout on front
+    ctx.beginPath();
+    ctx.moveTo(8, -4); ctx.quadraticCurveTo(18, 0, 16, 4.5); ctx.quadraticCurveTo(12, 9, 4, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cream fluffy cheeks & lower muzzle
+    ctx.fillStyle = '#fff5e4';
+    ctx.beginPath();
+    ctx.ellipse(3, 5.5, 12.5, 6.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Fluffy left cheek fur spikes
+    ctx.beginPath();
+    ctx.moveTo(-11, 2); ctx.lineTo(-15, 5); ctx.lineTo(-9, 7);
+    ctx.fill();
+
+    // Front ear (big expressive triangle with pink-cream inner ear!)
+    ctx.save();
+    ctx.translate(2, -8);
+    ctx.rotate(0.14 - earDroop * 0.6);
+    ctx.fillStyle = '#f27435';
+    ctx.beginPath(); ctx.moveTo(-6, 2); ctx.lineTo(-1, -15); ctx.lineTo(7, 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd5be';
+    ctx.beginPath(); ctx.moveTo(-3.5, 1); ctx.lineTo(-0.8, -10); ctx.lineTo(4, 1); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#40271d';
+    ctx.beginPath(); ctx.moveTo(-2.5, -10); ctx.lineTo(-1, -15); ctx.lineTo(2, -10); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // Rosy cheek blush
+    ctx.fillStyle = 'rgba(255, 130, 145, 0.45)';
+    ctx.beginPath(); ctx.ellipse(4, 4.5, 3.6, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Cute dark button nose
+    ctx.fillStyle = '#2d1c15';
+    ctx.beginPath(); ctx.ellipse(15.5, 2.2, 2.5, 2, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Expressive eyes!
+    ctx.strokeStyle = '#2d1c15';
+    ctx.fillStyle = '#2d1c15';
+    ctx.lineWidth = 1.9;
+    ctx.lineCap = 'round';
+    if (mood === 'happy') {
+      // Joyful ^ ^ eyes!
+      ctx.beginPath(); ctx.arc(6.5, -0.2, 3.2, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      // Little happy smile
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(10.5, 5.5, 2.4, 0.1, Math.PI - 0.1); ctx.stroke();
+    } else if (mood === 'hurt') {
+      // Startled > < eye!
+      ctx.beginPath();
+      ctx.moveTo(4, -2.5); ctx.lineTo(8.5, 0); ctx.lineTo(4, 2.5);
+      ctx.stroke();
+    } else if (blinking) {
+      ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(9.5, 0); ctx.stroke();
+    } else {
+      // Sparkling dark eye with bright white catchlight!
+      ctx.beginPath(); ctx.arc(6.8, -0.5, 2.9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(7.8, -1.6, 1.1, 0, Math.PI * 2); ctx.fill();
+      // Subtle gentle smile
+      ctx.strokeStyle = '#4a2e23'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(10.5, 5, 2, 0.2, Math.PI - 0.3); ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawParticlesAndFloats() {
+    for (const p of state.particles) {
+      ctx.save();
+      ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    for (const f of state.floats) {
+      ctx.save();
+      ctx.globalAlpha = clamp(f.life / f.maxLife * 1.4, 0, 1);
+      ctx.font = 'bold 13px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(20, 18, 36, 0.85)';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    }
+  }
+
+  function drawHUD(progress) {
+    // Top-left: Mood Hearts + Score
+    fillRoundRect(ctx, 14, 12, 198, 40, 12, 'rgba(18, 20, 40, 0.65)', 'rgba(255, 224, 180, 0.25)', 1.2);
+    for (let i = 0; i < state.fox.maxHearts; i++) {
+      const filled = i < state.fox.hearts;
+      ctx.fillStyle = filled ? '#ff758f' : 'rgba(255,255,255,0.18)';
+      ctx.font = '15px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('♥', 24 + i * 20, 37);
+    }
+    ctx.fillStyle = '#ffe59c';
+    ctx.font = 'bold 13px ui-monospace, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${state.score}★`, 202, 36);
+
+    // Top-center: Commute Progress Bar (写字楼 🏢 ---- 🦊 ----> 出租屋 🏠) + Live Evening Clock
+    const barW = 290, barX = (W - barW) / 2, barY = 12;
+    fillRoundRect(ctx, barX - 14, barY, barW + 28, 40, 12, 'rgba(18, 20, 40, 0.65)', 'rgba(255, 224, 180, 0.25)', 1.2);
+
+    const mins = Math.round(progress * 60);
+    const hh = mins >= 60 ? 19 : 18;
+    const mm = mins >= 60 ? 0 : mins;
+    const zoneLabel = progress < 0.35 ? 'CBD晚霞大道' : progress < 0.72 ? '天桥与便利店' : '向阳新村 · 回家啦';
+    ctx.fillStyle = '#ffebd0';
+    ctx.font = 'bold 11px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${hh}:${String(mm).padStart(2, '0')}  ·  ${zoneLabel}`, W / 2, barY + 15);
+
+    // Track
+    fillRoundRect(ctx, barX + 16, barY + 24, barW - 32, 7, 4, 'rgba(255,255,255,0.16)');
+    fillRoundRect(ctx, barX + 16, barY + 24, Math.max(8, (barW - 32) * progress), 7, 4, '#ff9f54');
+    // Tiny fox progress marker
+    const fx = barX + 16 + (barW - 32) * progress;
+    ctx.fillStyle = '#fff5e4';
+    ctx.beginPath(); ctx.arc(fx, barY + 27.5, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f27435';
+    ctx.beginPath(); ctx.arc(fx, barY + 27.5, 3.6, 0, Math.PI * 2); ctx.fill();
+
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏢', barX + 4, barY + 31);
+    ctx.fillText('🏠', barX + barW - 4, barY + 31);
+
+    // Top-right: 5 Home Treasure Slots
+    const trW = 192, trX = W - trW - 14;
+    fillRoundRect(ctx, trX, 12, trW, 40, 12, 'rgba(18, 20, 40, 0.65)', 'rgba(255, 224, 180, 0.25)', 1.2);
+    state.treasures.forEach((tr, i) => {
+      const cx = trX + 22 + i * 37;
+      ctx.save();
+      ctx.globalAlpha = tr.taken ? 1 : 0.26;
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(tr.icon, cx, 38);
+      ctx.restore();
+      if (tr.taken) {
+        ctx.strokeStyle = 'rgba(255, 212, 128, 0.6)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(cx, 32, 14, 0, Math.PI * 2); ctx.stroke();
+      }
+    });
+  }
+
+  // =========================================================================
+  // ACT FINALE: COZY RENTAL APARTMENT (ROOM 302) ILLUSTRATED SCENE!
+  // =========================================================================
+  function drawCozyRoomScene() {
+    const r = state.room;
+    const lamp = r.lampOn;
+    const has = id => state.treasures.some(t => t.id === id && t.taken);
+
+    // 1. Cozy Apartment Wall & Wooden Floor
+    const wallG = ctx.createLinearGradient(0, 0, 0, 352);
+    if (lamp) {
+      wallG.addColorStop(0, '#43354f');
+      wallG.addColorStop(0.55, '#594257');
+      wallG.addColorStop(1, '#6b4d55');
+    } else {
+      wallG.addColorStop(0, '#181a33');
+      wallG.addColorStop(1, '#252745');
+    }
+    ctx.fillStyle = wallG;
+    ctx.fillRect(0, 0, W, 352);
+
+    // Warm wood floorboards
+    ctx.fillStyle = lamp ? '#6e493a' : '#322633';
+    ctx.fillRect(0, 352, W, H - 352);
+    ctx.strokeStyle = 'rgba(25, 16, 20, 0.25)';
+    ctx.lineWidth = 1.5;
+    for (let y = 370; y < H; y += 22) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    // Baseboard trim
+    ctx.fillStyle = lamp ? '#8c624e' : '#403445';
+    ctx.fillRect(0, 344, W, 10);
+
+    // 2. Large Night Window overlooking the City Skyline (clickable for shooting stars!)
+    const wx = 390, wy = 62, ww = 290, wh = 186;
+    fillRoundRect(ctx, wx - 8, wy - 8, ww + 16, wh + 16, 8, lamp ? '#9c7356' : '#3d3952');
+    const nightG = ctx.createLinearGradient(0, wy, 0, wy + wh);
+    nightG.addColorStop(0, '#0d1433');
+    nightG.addColorStop(1, '#273161');
+    ctx.fillStyle = nightG;
+    ctx.fillRect(wx, wy, ww, wh);
+
+    // Stars & crescent moon outside window
+    ctx.save();
+    ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
+    for (let i = 0; i < 32; i++) {
+      const sx = wx + ((i * 89) % ww);
+      const sy = wy + 12 + ((i * 53) % 105);
+      const tw = 0.4 + 0.6 * Math.sin(state.time * 2.4 + i);
+      ctx.fillStyle = `rgba(255, 246, 212, ${tw})`;
+      ctx.beginPath(); ctx.arc(sx, sy, 1.2 + (i % 2) * 0.7, 0, Math.PI * 2); ctx.fill();
+    }
+    // Shooting stars
+    for (const st of r.shootingStars) {
+      ctx.strokeStyle = `rgba(255, 248, 215, ${st.life})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(st.x, st.y); ctx.lineTo(st.x - st.vx * 0.14, st.y - st.vy * 0.14); ctx.stroke();
+    }
+    // Moon
+    ctx.fillStyle = '#fff5cc';
+    ctx.beginPath(); ctx.arc(wx + 230, wy + 46, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#131b3e';
+    ctx.beginPath(); ctx.arc(wx + 237, wy + 41, 15, 0, Math.PI * 2); ctx.fill();
+    // Distant Nebula Tower & city skyline glowing far away!
+    ctx.fillStyle = '#161d3d';
+    const skyBldgs = [[0, 62, 34], [38, 96, 36], [78, 72, 28], [110, 108, 42], [156, 65, 32], [192, 82, 38], [234, 58, 56]];
+    for (const [bx, bh, bw] of skyBldgs) {
+      ctx.fillRect(wx + bx, wy + wh - bh, bw, bh);
+      ctx.fillStyle = 'rgba(255, 224, 148, 0.55)';
+      for (let rx = 5; rx < bw - 8; rx += 9) {
+        for (let ry = 8; ry < bh - 10; ry += 12) {
+          if ((bx + rx + ry) % 3 === 0) ctx.fillRect(wx + bx + rx, wy + wh - bh + ry, 4, 5);
+        }
+      }
+      ctx.fillStyle = '#161d3d';
+    }
+    ctx.restore();
+
+    // Window pane dividers & cozy curtains
+    ctx.strokeStyle = lamp ? '#8a6249' : '#3a374d';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh);
+    ctx.moveTo(wx, wy + wh * 0.55); ctx.lineTo(wx + ww, wy + wh * 0.55);
+    ctx.stroke();
+    // Curtains
+    fillRoundRect(ctx, wx - 16, wy - 12, 34, wh + 26, 8, lamp ? '#d49a89' : '#4a435c');
+    fillRoundRect(ctx, wx + ww - 18, wy - 12, 34, wh + 26, 8, lamp ? '#d49a89' : '#4a435c');
+    // Windowsill
+    fillRoundRect(ctx, wx - 18, wy + wh + 6, ww + 36, 12, 4, lamp ? '#b88463' : '#4a445e');
+
+    // Collected Daisy Bouquet in a glass jar right on the windowsill!
+    if (has('daisy')) {
+      fillRoundRect(ctx, wx + 36, wy + wh - 12, 18, 20, 4, 'rgba(198, 236, 255, 0.45)', '#e0f2fe', 1.2);
+      drawTreasureIcon('daisy', wx + 45, wy + wh - 18);
+    }
+
+    // 3. Twinkling Fairy String Lights along upper wall!
+    ctx.strokeStyle = 'rgba(255, 232, 184, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(60, 38);
+    ctx.quadraticCurveTo(220, 72, 375, 42);
+    ctx.moveTo(695, 42);
+    ctx.quadraticCurveTo(815, 74, 920, 38);
+    ctx.stroke();
+    const bulbPts = [[110, 50], [168, 56], [228, 57], [286, 53], [340, 46], [735, 50], [790, 57], [848, 54], [895, 44]];
+    bulbPts.forEach(([bx, by], i) => {
+      const glow = 0.65 + 0.35 * Math.sin(state.time * 3 + i * 0.9);
+      const bg = ctx.createRadialGradient(bx, by, 1, bx, by, 16);
+      bg.addColorStop(0, `rgba(255, 224, 138, ${0.65 * glow})`);
+      bg.addColorStop(1, 'rgba(255, 224, 138, 0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(bx, by, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff5cc';
+      ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // 4. Rental Room Door (Left) & Coat Rack with Hung Tie & Satchel!
+    fillRoundRect(ctx, 48, 174, 78, 178, 4, lamp ? '#43898c' : '#264b52', '#2b4f54', 2);
+    ctx.fillStyle = '#ffdf88';
+    ctx.beginPath(); ctx.arc(112, 272, 4.5, 0, Math.PI * 2); ctx.fill();
+    // Coat rack
+    ctx.strokeStyle = lamp ? '#9c6c4a' : '#4a3f4f';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(164, 352); ctx.lineTo(164, 212);
+    ctx.moveTo(150, 352); ctx.lineTo(178, 352);
+    ctx.moveTo(164, 226); ctx.lineTo(152, 218);
+    ctx.moveTo(164, 232); ctx.lineTo(176, 222);
+    ctx.stroke();
+    // Fox's hung work satchel & red tie!
+    fillRoundRect(ctx, 144, 232, 18, 16, 3, '#c98544', '#7d4b21', 1.5);
+    ctx.fillStyle = '#e85d4a';
+    ctx.beginPath(); ctx.moveTo(173, 224); ctx.lineTo(179, 224); ctx.lineTo(177, 250); ctx.lineTo(175, 254); ctx.lineTo(173, 250); ctx.fill();
+
+    // Framed Wall Poster ("早点下班!")
+    fillRoundRect(ctx, 222, 118, 92, 68, 5, '#fff3db', '#8f6246', 3);
+    ctx.fillStyle = '#f27435';
+    ctx.font = 'bold 14px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🦊 早点下班', 268, 149);
+    ctx.fillStyle = '#7d5a4f';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('GOOD NIGHT', 268, 168);
+
+    // 5. Soft Cream Rug + Low Cozy Table (Kotatsu-style) with Collected Snacks!
+    ctx.fillStyle = lamp ? '#e8d5bd' : '#574e63';
+    ctx.beginPath(); ctx.ellipse(520, 392, 165, 34, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Low wooden table
+    fillRoundRect(ctx, 412, 344, 148, 12, 5, lamp ? '#b87b4b' : '#4f3f4a', '#593923', 1.5);
+    ctx.fillStyle = lamp ? '#8f5b34' : '#3d303a';
+    ctx.fillRect(426, 356, 8, 34);
+    ctx.fillRect(538, 356, 8, 34);
+
+    // Always a warm steaming mug of tea on the table!
+    fillRoundRect(ctx, 434, 326, 16, 18, 3, '#fff5e4', '#a87d63', 1.5);
+    ctx.strokeStyle = '#fff5e4'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(451, 335, 4.5, -1.2, 1.2); ctx.stroke();
+
+    // Collected Snacks on the Table!
+    if (has('oden')) drawTreasureIcon('oden', 475, 332);
+    if (has('potato')) drawTreasureIcon('potato', 506, 338);
+    if (has('milk')) drawTreasureIcon('milk', 536, 331);
+
+    // 6. Cozy Bed / Futon + Nightstand & Clickable Warm Desk Lamp (Right)!
+    // Nightstand
+    fillRoundRect(ctx, 838, 314, 62, 56, 5, lamp ? '#9c6a47' : '#423647', '#543725', 1.5);
+    ctx.fillStyle = '#ffdf88';
+    ctx.beginPath(); ctx.arc(869, 334, 3, 0, Math.PI * 2); ctx.fill();
+    // Clickable Desk Lamp (x = 869, y = 280)
+    ctx.fillStyle = '#5c4b52';
+    ctx.fillRect(866, 294, 6, 20);
+    ctx.fillRect(856, 310, 26, 4);
+    ctx.fillStyle = lamp ? '#ffdf8c' : '#57536e';
+    ctx.beginPath();
+    ctx.moveTo(850, 296); ctx.lineTo(888, 296); ctx.lineTo(880, 268); ctx.lineTo(858, 268);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cozy Bed / Blanket
+    fillRoundRect(ctx, 646, 326, 182, 52, 12, lamp ? '#e8eef5' : '#4a4d66', '#695c78', 1.5);
+    // Plump pillow
+    fillRoundRect(ctx, 764, 312, 52, 24, 10, lamp ? '#fff8eb' : '#656782');
+    // Quilted warm peach-terracotta blanket
+    fillRoundRect(ctx, 646, 336, 146, 44, 12, lamp ? '#e07a5f' : '#5e4559', '#944a3c', 1.5);
+
+    // 7. Collected Orange Cat curled up purring on the rug!
+    if (has('cat')) {
+      const catX = 602, catY = 398;
+      ctx.save();
+      ctx.translate(catX, catY);
+      // Curled orange cat loaf
+      ctx.fillStyle = '#f59e4c';
+      ctx.beginPath(); ctx.ellipse(0, -8, 19, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d97724';
+      ctx.fillRect(-7, -19, 4, 7); ctx.fillRect(1, -19, 4, 7);
+      // Cat head tucked nicely
+      ctx.fillStyle = '#f59e4c';
+      ctx.beginPath(); ctx.arc(13, -10, 9.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(7, -17); ctx.lineTo(9, -24); ctx.lineTo(14, -18);
+      ctx.moveTo(14, -18); ctx.lineTo(19, -24); ctx.lineTo(20, -16);
+      ctx.fill();
+      // Sleeping eyes
+      ctx.strokeStyle = '#3b2416'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(13, -10, 2.5, 0.2, Math.PI - 0.2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 8. THE LITTLE FOX IN ITS COZY HOME!
+    if (r.phase === 'sleep' && r.foxX >= 706) {
+      // Curled up like an adorable cinnamon-roll fox on the cozy bed!
+      const fx = 735, fy = 336;
+      const breath = Math.sin(state.time * 2.2) * 1.4;
+      ctx.save();
+      ctx.translate(fx, fy - breath * 0.5);
+      // Curled orange body
+      ctx.fillStyle = '#f27435';
+      ctx.beginPath(); ctx.ellipse(0, 0, 26, 15 + breath * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+      // Fluffy big tail wrapped snugly in front!
+      ctx.fillStyle = '#ff8b47';
+      ctx.beginPath(); ctx.ellipse(-10, 6, 22, 10, 0.12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff4e0';
+      ctx.beginPath(); ctx.ellipse(-25, 4, 9, 6.5, -0.2, 0, Math.PI * 2); ctx.fill();
+      // Sleeping fox head resting on pillow
+      ctx.translate(22, -6);
+      ctx.fillStyle = '#f27435';
+      ctx.beginPath(); ctx.ellipse(0, 0, 14, 11, 0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff5e4';
+      ctx.beginPath(); ctx.ellipse(2, 5, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Ears (twitch happily if petted!)
+      const twitch = r.foxPetTimer > 0 ? Math.sin(state.time * 25) * 0.2 : 0;
+      ctx.save(); ctx.rotate(twitch);
+      ctx.fillStyle = '#f27435';
+      ctx.beginPath(); ctx.moveTo(-8, -6); ctx.lineTo(-4, -18); ctx.lineTo(3, -8); ctx.fill();
+      ctx.fillStyle = '#ffd5be';
+      ctx.beginPath(); ctx.moveTo(-6, -7); ctx.lineTo(-4, -14); ctx.lineTo(1, -8); ctx.fill();
+      ctx.restore();
+      // Peaceful closed eyes
+      ctx.strokeStyle = '#382219'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(4, 1, 3.2, 0.15, Math.PI - 0.15); ctx.stroke();
+      ctx.fillStyle = '#2d1c15';
+      ctx.beginPath(); ctx.arc(13, 3, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Gentle floating Zzz...
+      const zp = (state.time * 0.7) % 1;
+      ctx.save();
+      ctx.globalAlpha = Math.sin(zp * Math.PI);
+      ctx.fillStyle = '#ffe9b8';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('Zzz ♪', fx + 36 + zp * 16, fy - 24 - zp * 28);
+      ctx.restore();
+    } else {
+      // Fox walking / enjoying snacks in cozy home slippers!
+      const mood = r.phase === 'snack' ? 'happy' : 'normal';
+      drawLittleFox(r.foxX, r.foxY, 1, 1, 1, state.fox.walkCycle, Math.sin(state.time * 4) * 0.2, mood, false, false);
+    }
+
+    // 9. Warm Lamp Radial Light Bloom across the cozy room!
+    if (lamp) {
+      const lg = ctx.createRadialGradient(869, 286, 12, 820, 310, 420);
+      lg.addColorStop(0, 'rgba(255, 224, 138, 0.42)');
+      lg.addColorStop(0.45, 'rgba(255, 192, 108, 0.14)');
+      lg.addColorStop(1, 'rgba(255, 180, 90, 0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      // Soft moonlight glow from window when lamp is switched off!
+      const mg = ctx.createRadialGradient(535, 180, 20, 535, 250, 360);
+      mg.addColorStop(0, 'rgba(150, 190, 255, 0.16)');
+      mg.addColorStop(1, 'rgba(15, 18, 40, 0.25)');
+      ctx.fillStyle = mg;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Room steam & interactive heart floats
+    drawParticlesAndFloats();
+  }
+
+  // =========================================================================
+  // INPUT HANDLING (KEYBOARD + MOUSE + TOUCH + ROOM INTERACTION)
+  // =========================================================================
+  function onKeyDown(e) {
+    const code = e.code;
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(code)) {
+      e.preventDefault();
+    }
+    audio.unlock();
+
+    if (state.scene === 'title' && (code === 'Space' || code === 'Enter')) {
+      triggerClockOut();
+      return;
+    }
+
+    if (code === 'ArrowLeft' || code === 'KeyA') keys.left = true;
+    if (code === 'ArrowRight' || code === 'KeyD') keys.right = true;
+    if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
+      if (!keys.jumpHeld) keys.jumpQueued = 0.13;
+      keys.jumpHeld = true;
+    }
+    if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
+      keys.dashQueued = 0.12;
+    }
+    if (code === 'KeyR' && state.scene === 'play') {
+      resetGame(true);
+    }
+  }
+
+  function onKeyUp(e) {
+    const code = e.code;
+    if (code === 'ArrowLeft' || code === 'KeyA') keys.left = false;
+    if (code === 'ArrowRight' || code === 'KeyD') keys.right = false;
+    if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') keys.jumpHeld = false;
+  }
+
+  window.addEventListener('keydown', onKeyDown, { passive: false });
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', () => {
+    keys.left = false; keys.right = false; keys.jumpHeld = false;
+  });
+
+  // Canvas click for focus + Cozy Room interactive props!
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.focus();
+    audio.unlock();
+    if (state.scene !== 'room') return;
+
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (W / rect.width);
+    const my = (e.clientY - rect.top) * (H / rect.height);
+    const r = state.room;
+
+    // 1. Click desk lamp
+    if (mx > 835 && mx < 905 && my > 255 && my < 330) {
+      r.lampOn = !r.lampOn;
+      audio.playLampClick();
+      addFloat(869, 255, r.lampOn ? '💡 开灯暖烘烘~' : '🌙 关灯看星星~', '#ffeaad', 1.2);
+      return;
+    }
+    // 2. Click window -> launch shooting star!
+    if (mx > 385 && mx < 685 && my > 58 && my < 252) {
+      r.shootingStars.push({ x: mx, y: my, vx: 190 + Math.random() * 80, vy: 75 + Math.random() * 40, life: 0.9 });
+      audio.playStar();
+      addFloat(mx, my - 10, '✨ 许个明天准点下班的愿', '#fff1b8', 1.3);
+      return;
+    }
+    // 3. Click sleeping fox -> pet head!
+    if (Math.hypot(mx - 745, my - 332) < 55) {
+      r.foxPetTimer = 0.6;
+      audio.playJump(true);
+      spawnHeart(745, 304, '呜噜噜 ♥');
+      return;
+    }
+    // 4. Click orange cat (if befriended)
+    if (state.treasures.some(t => t.id === 'cat' && t.taken) && Math.hypot(mx - 606, my - 388) < 42) {
+      r.catPetTimer = 0.6;
+      audio.playMeow();
+      spawnHeart(606, 362, '喵呜~ ♥');
+    }
+  });
+
+  // On-screen touch/mouse buttons
+  function bindHoldButton(id, onDown, onUp) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const start = (e) => { e.preventDefault(); audio.unlock(); el.classList.add('active'); onDown(); };
+    const end = (e) => { e.preventDefault(); el.classList.remove('active'); if (onUp) onUp(); };
+    el.addEventListener('pointerdown', start);
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointerleave', end);
+    el.addEventListener('pointercancel', end);
+  }
+  bindHoldButton('padLeft', () => { keys.left = true; }, () => { keys.left = false; });
+  bindHoldButton('padRight', () => { keys.right = true; }, () => { keys.right = false; });
+  bindHoldButton('padJump', () => {
+    if (state.scene === 'title') { triggerClockOut(); return; }
+    keys.jumpQueued = 0.13;
+    keys.jumpHeld = true;
+  }, () => { keys.jumpHeld = false; });
+  bindHoldButton('padDash', () => { keys.dashQueued = 0.12; });
+
+  // UI Buttons
+  document.getElementById('btnStart').addEventListener('click', triggerClockOut);
+  document.getElementById('btnRestart').addEventListener('click', () => resetGame(true));
+  document.getElementById('btnPlayAgain').addEventListener('click', () => resetGame(true));
+  document.getElementById('btnChillRestart').addEventListener('click', () => resetGame(true));
+
+  document.getElementById('btnChill').addEventListener('click', () => {
+    document.getElementById('endOverlay').classList.add('hidden');
+    document.getElementById('chillBar').classList.remove('hidden');
+    state.room.chillMode = true;
+  });
+  document.getElementById('btnShowDiary').addEventListener('click', () => {
+    document.getElementById('endOverlay').classList.remove('hidden');
+    document.getElementById('chillBar').classList.add('hidden');
+  });
+
+  const btnAudio = document.getElementById('btnAudio');
+  btnAudio.addEventListener('click', () => {
+    const on = audio.toggle();
+    btnAudio.textContent = on ? '🔊 音乐: 开' : '🔇 音乐: 关';
+  });
+
+  // =========================================================================
+  // MAIN GAME LOOP
+  // =========================================================================
+  resetGame(false);
+
+  let lastTs = null;
+  function frame(now) {
+    if (lastTs === null) lastTs = now;
+    const dt = clamp((now - lastTs) / 1000, 0, 0.05);
+    lastTs = now;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
